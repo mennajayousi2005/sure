@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_010000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -3198,6 +3198,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_150000) do
     t.check_constraint "price_per_gram > 0::numeric", name: "chk_zakat_metal_prices_price_positive"
   end
 
+  create_table "zakat_payments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "user_id", null: false
+    t.date "due_on", null: false
+    t.date "paid_on", null: false
+    t.decimal "amount", precision: 19, scale: 4, null: false
+    t.string "currency", null: false
+    t.string "note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "due_on"], name: "index_zakat_payments_on_user_id_and_due_on", unique: true
+    t.index ["user_id"], name: "index_zakat_payments_on_user_id"
+    t.check_constraint "amount >= 0::numeric", name: "chk_zakat_payments_amount_non_negative"
+  end
+
   create_table "zakat_settings", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "user_id", null: false
     t.string "nisab_standard", default: "gold", null: false
@@ -3431,5 +3445,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_150000) do
   add_foreign_key "wise_items", "families"
   add_foreign_key "zakat_account_settings", "accounts", on_delete: :cascade
   add_foreign_key "zakat_metal_prices", "families", on_delete: :cascade
+  add_foreign_key "zakat_payments", "users", on_delete: :cascade
   add_foreign_key "zakat_settings", "users", on_delete: :cascade
 end
