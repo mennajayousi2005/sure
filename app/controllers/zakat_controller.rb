@@ -3,6 +3,7 @@ class ZakatController < ApplicationController
     calculator = Zakat::Calculator.new(user: Current.user)
     @setting = calculator.setting
     @result = calculator.result
+    @timeline = Zakat::HawlTimeline.new(calculator)
     @other_nisab = other_nisab
   end
 

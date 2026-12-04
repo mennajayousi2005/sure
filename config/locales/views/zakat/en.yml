@@ -21,17 +21,17 @@ en:
       jewelry_zakatable: Personal jewelry
     nisab_standards:
       gold:
-        title: Gold — 85 g
+        title: "Gold: 85 g"
         detail: Nisab is the value of 85 g of gold (20 dinars of 4.25 g). Fewer people reach it, so less Zakat falls due. Adopted by the Jordanian Iftaa' Department and al-Qaradawi for paper money.
       silver:
-        title: Silver — 595 g
+        title: "Silver: 595 g"
         detail: Nisab is the value of 595 g of silver (200 dirhams of 2.975 g). It is far lower, so Zakat reaches more people; many Hanafi and contemporary scholars prefer it for cash because it is better for the poor.
     hawl_methods:
       hanafi:
-        title: Hanafi — nisab at the start and end of the year
+        title: "Hanafi: nisab at the start and end of the year"
         detail: Wealth must reach nisab when the year starts and when it ends. Dipping below it in between does not matter; losing all of it restarts the year. Money received during the year joins the same year.
       majority:
-        title: Majority (Shafi'i, Maliki, Hanbali) — nisab every day
+        title: "Majority (Shafi'i, Maliki, Hanbali): nisab every day"
         detail: Wealth must stay at or above nisab on every day of the year. The first day below nisab restarts the year from the next day it is reached again.
     year_types:
       lunar:
@@ -60,11 +60,11 @@ en:
     usages:
       trading: Shares or funds held to sell (100%)
       long_term: Shares held long term (enter the zakatable %)
-      retirement_excluded: Retirement — cannot withdraw (excluded)
-      retirement_included: Retirement — can withdraw (enter % after penalty and tax)
+      retirement_excluded: "Retirement: cannot withdraw (excluded)"
+      retirement_included: "Retirement: can withdraw (enter % after penalty and tax)"
       crypto: Crypto held as money or to trade (100%)
-      personal: Personal use — home, car (excluded)
-      rental: Rented out — the property itself (excluded)
+      personal: "Personal use: home, car (excluded)"
+      rental: "Rented out: the property itself (excluded)"
       trade: Property or vehicle held to sell (100%)
       gold_savings: Gold kept as savings (100%)
       silver_savings: Silver kept as savings (100%)
@@ -74,49 +74,49 @@ en:
       personal_item: Personal item (excluded)
     rules:
       cash_and_bank_deposits:
-        title: Cash and bank deposits — 100%
+        title: "Cash and bank deposits: 100%"
         detail: Money in the bank is zakatable in full. Paper money takes the ruling of gold and silver money.
       investment_held_for_trading:
-        title: Investments held to sell — market value
+        title: "Investments held to sell: market value"
         detail: Shares bought to sell are trade goods, so their full market value counts. If you hold them long term, change the account to "held long term" and enter the zakatable share.
       investment_held_long_term:
-        title: Long-term shares — zakatable share only
+        title: "Long-term shares: zakatable share only"
         detail: For shares held for their income, only your share of the companies' zakatable assets (cash, receivables, stock) counts. The percentage you entered is applied to the invested part; cash in the account counts in full.
       investment_long_term_needs_percent:
-        title: Long-term shares — percentage needed
+        title: "Long-term shares: percentage needed"
         detail: Enter the share of the companies' zakatable assets (for example from their balance sheets, often 25–30%) so this account can be counted.
       retirement_account_not_accessible:
-        title: Retirement — not counted while locked
+        title: "Retirement: not counted while locked"
         detail: Money you cannot withdraw is not fully owned yet, so it is left out. If you can withdraw it, choose "can withdraw" and enter what you would receive after penalty and tax.
       retirement_account_accessible:
-        title: Retirement — what you could withdraw
+        title: "Retirement: what you could withdraw"
         detail: You can reach this money, so the amount you would receive after early-withdrawal penalty and tax counts (the percentage you entered, or all of it).
       crypto_as_currency_or_trade:
-        title: Crypto — market value
+        title: "Crypto: market value"
         detail: Crypto held as money or to trade counts at its market value. Scholars disagree on crypto itself; this follows the fatwas that treat it as zakatable wealth.
       personal_use_property_or_vehicle:
-        title: Personal use — not zakatable
+        title: "Personal use: not zakatable"
         detail: A home you live in or a car you use is not zakatable. If you hold it to sell, classify it as held to sell.
       rental_property_itself_not_zakatable:
-        title: Rented property — not zakatable
+        title: "Rented property: not zakatable"
         detail: The property itself is not zakatable; the rent you receive is, once it is in your accounts.
       trade_goods_property_or_vehicle:
-        title: Held to sell — market value
+        title: "Held to sell: market value"
         detail: Property or a vehicle bought to sell is trade goods, so its full value counts.
       monetary_metal_savings:
-        title: Gold or silver savings — 100%
+        title: "Gold or silver savings: 100%"
         detail: Gold and silver kept as savings are zakatable in full by consensus.
       jewelry_zakatable_hanafi:
-        title: Jewelry — counted (Hanafi)
+        title: "Jewelry: counted (Hanafi)"
         detail: Your settings count worn jewelry, as the Hanafi school does.
       jewelry_exempt_majority:
-        title: Jewelry — exempt (majority)
+        title: "Jewelry: exempt (majority)"
         detail: Your settings exempt permissible worn jewelry, as the majority of scholars do.
       trade_goods:
-        title: Business stock — 100%
+        title: "Business stock: 100%"
         detail: Goods held for sale are zakatable at their value.
       personal_item_not_zakatable:
-        title: Personal item — not zakatable
+        title: "Personal item: not zakatable"
         detail: Things kept for your own use are not zakatable.
       manual_override:
         title: Your percentage
@@ -134,7 +134,7 @@ en:
         title: Full balance deducted
         detail: Your settings deduct everything owed.
       credit_card_due:
-        title: Card balance — due now
+        title: "Card balance: due now"
         detail: A credit card balance is payable within the year, so all of it is deducted.
       debt_annual_due_entered:
         title: Amount due this year (you entered it)
@@ -157,11 +157,23 @@ en:
       needs_review: Choose how this account is used in Zakat settings so it can be counted.
       missing_exchange_rate: There is no exchange rate for this currency on this date. The app never assumes 1:1, so the account is left out until a rate is available.
     line:
-      default: default for this account type — check it
+      default: default for this account type, please check it
       of_balance: of %{balance}
       sources: 'Sources:'
       converted: Converted from %{from} to %{to} at the exchange rate for this date.
       change: Change how this account counts
+    hawl_timeline:
+      title: Your Zakat year
+      summary: "%{met} of %{elapsed} lunar months at or above nisab"
+      segment: "Month %{month}, %{from} to %{to}: %{state}"
+      today: Today
+      states:
+        met: At or above nisab
+        below: Below nisab
+        unknown: No metal price
+        upcoming: Still to come
+      explainer_hanafi: Each block is one lunar month, coloured by your net wealth on its last day. Under the Hanafi rule only the first and last day of the year must reach nisab, so a dip in between does not break the year.
+      explainer_majority: Each block is one lunar month, coloured by your net wealth on its last day. Under the majority rule wealth must stay at or above nisab every day of the year.
     show:
       title: Zakat
       subtitle: Calculated from your own accounts and their daily balances, using the rules you choose.
@@ -197,8 +209,14 @@ en:
         other: from %{count} accounts
       step_debts: Debts deducted
       step_net: Net zakatable wealth
-      step_nisab: "Nisab %{nisab} = %{grams} g of %{metal} × %{price} (price of %{date})"
-      step_nisab_missing: Nisab unknown — no price yet
+      how_basis_html: Figures as they stood on %{date}.
+      step_nisab_label: Nisab
+      step_nisab: "%{grams} g of %{metal} at %{price} per gram, price of %{date}."
+      above_nisab: Above nisab
+      below_nisab_short: Below nisab
+      step_total: Zakat
+      not_set: Not set
+      step_nisab_missing: No metal price yet, so the nisab is unknown.
       step_rate: Rate
       hawl_line_html: "Holding year: %{method}, counted from %{started}."
       hawl_manual: You set this date yourself.
@@ -213,7 +231,7 @@ en:
         - Zakat al-Fitr, livestock, crops, minerals and business (company) Zakat.
         - Accounts shared with others count in full for each person who includes them; exclude a shared account or enter your share as its percentage.
         - The year is a fixed 354 or 365 days, not the exact Hijri calendar.
-        - Metal prices are entered by you; they are not fetched automatically.
+        - Gold and silver prices come from daily market closes (Yahoo Finance futures, converted to your currency) or from prices you enter; local retail prices can differ.
         - Today's classification, exchange rates and debts are used for every past day when checking the holding year.
         - Money owed to you (receivables) and unlawful wealth are not handled.
         - This is a planning aid, not a fatwa. Ask a scholar you trust about your own situation.
@@ -229,6 +247,8 @@ en:
       anniversary: Zakat date %{date}
       set_aside_label: Set aside each month
       set_aside_html: About %{expected} is expected on %{date} if your wealth stays as it is. Spread over the %{months} months left, that is the amount on the left. An estimate, not a ruling.
+      nisab_marker: "Nisab: %{nisab}"
+      note_marker: The thin line on each bar marks that month's nisab. Bars past it are at or above nisab.
       note_independent: Each month is calculated on its own from that day's balances, debts, exchange rates and price, so editing or importing an older entry updates every month after it.
       note_not_additive: The months are not added together. Zakat is paid once a year, on your Zakat date (highlighted).
       note_estimated_price: "* The nisab for this month uses your earliest price, because you had not entered one yet."
@@ -263,7 +283,7 @@ en:
         save: Save rules
         accounts_title: How each account counts
         accounts_help: Choose how you use each account. Without a choice, the usual rule for the account type is used and marked as a default.
-        now: Now
+        now_html: counted as %{rule}
         usage: Use
         usage_default: Default for this account type
         percent: Zakatable %

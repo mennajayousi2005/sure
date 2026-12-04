@@ -1,0 +1,39 @@
+<%# locals: (timeline:, hawl_method:) %>
+<% segment_classes = { met: "bg-success", below: "bg-warning", unknown: "bg-surface-inset", upcoming: "bg-surface-inset" } %>
+<figure class="space-y-2" data-testid="zakat-hawl-timeline">
+  <figcaption class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+    <span class="text-sm font-medium text-primary"><%= t(".title") %></span>
+    <span class="text-xs text-secondary"><%= t(".summary", met: timeline.months_met, elapsed: timeline.months_elapsed) %></span>
+  </figcaption>
+
+  <div class="relative py-1">
+    <ol class="flex gap-1" aria-label="<%= t(".summary", met: timeline.months_met, elapsed: timeline.months_elapsed) %>">
+      <% timeline.segments.each_with_index do |segment, index| %>
+        <li class="h-3 flex-1 rounded-sm <%= segment_classes.fetch(segment.state) %>"
+            title="<%= t(".segment", month: index + 1, from: l(segment.starts_on, format: :short), to: l(segment.ends_on, format: :short), state: t(".states.#{segment.state}")) %>">
+          <span class="sr-only"><%= t(".segment", month: index + 1, from: l(segment.starts_on, format: :short), to: l(segment.ends_on, format: :short), state: t(".states.#{segment.state}")) %></span>
+        </li>
+      <% end %>
+    </ol>
+    <% if (percent = timeline.today_percent) %>
+      <span class="absolute inset-y-0 w-0.5 rounded-full bg-inverse" style="inset-inline-start: <%= percent %>%" aria-hidden="true"></span>
+    <% end %>
+  </div>
+
+  <div class="flex justify-between gap-4 text-xs text-secondary">
+    <span><%= zakat_date(timeline.starts_on) %></span>
+    <span class="text-end"><%= zakat_date(timeline.ends_on) %></span>
+  </div>
+
+  <p class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-secondary">
+    <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-success"></span><%= t(".states.met") %></span>
+    <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-warning"></span><%= t(".states.below") %></span>
+    <% if timeline.segments.any? { |segment| segment.state == :upcoming } %>
+      <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-surface-inset"></span><%= t(".states.upcoming") %></span>
+    <% end %>
+    <% if timeline.today_percent %>
+      <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-0.5 rounded-full bg-inverse"></span><%= t(".today") %></span>
+    <% end %>
+  </p>
+  <p class="text-xs text-secondary max-w-prose"><%= t(".explainer_#{hawl_method}") %></p>
+</figure>
