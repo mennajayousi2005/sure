@@ -1,7 +1,10 @@
 <div class="max-w-3xl mx-auto py-8 px-4">
   <div class="flex items-center justify-between mb-6">
     <h1 class="text-2xl font-semibold text-gray-900">Zakat</h1>
-    <%= link_to "Settings", edit_zakat_settings_path, class: "text-sm font-medium text-blue-600 hover:text-blue-700" %>
+    <div class="flex items-center gap-4">
+      <%= link_to "Monthly breakdown", zakat_monthly_breakdown_path, class: "text-sm font-medium text-blue-600 hover:text-blue-700" %>
+      <%= link_to "Settings", edit_zakat_settings_path, class: "text-sm font-medium text-blue-600 hover:text-blue-700" %>
+    </div>
   </div>
 
   <% status_labels = {

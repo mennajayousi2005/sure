@@ -764,6 +764,7 @@ Rails.application.routes.draw do
   end
 
     resource :zakat, only: :show, controller: "zakat"
+    get "zakat/monthly_breakdown", to: "zakat#monthly_breakdown", as: :zakat_monthly_breakdown
   namespace :zakat do
     resource :settings, only: [ :edit, :update ]
     resources :account_settings, only: :update
