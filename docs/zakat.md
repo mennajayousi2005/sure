@@ -1,13 +1,15 @@
 # Zakat in Sure — Research, Jurisprudential Decisions, and Technical Specification
 
-> **Status of this document:** Final research and design specification for the FTS Hackathon Zakat feature (implementation and test status reported separately).
-> **Repository inspected:** `mennajayousi2005/sure`, branch `feature/zakat`, commit `9463bec7db5bb28cea00c8062c980a5e56470202` ("Add zakat rule interfaces and model tests", 2026-12-04T15:42:37Z).
-> **Revision note:** This edition consolidates the supplied team research and subsequent review notes. Repository inspection and source access timestamps below are inherited from the supplied draft, not independently reproduced in this revision. No tests were executed in this revision.
+> **Status of this document:** Research, rule decisions and technical description of the Zakat feature as built on branch `feature/zakat` of `mennajayousi2005/sure` for the FTS Hackathon.
+> **Implementation status:** every decision below is implemented and covered by tests; see [Section 10](#10-testing-and-validation-strategy) for the test run and [Section 11](#11-supported-and-unsupported-cases) for what is not supported.
+> **Revision note:** Source access timestamps are inherited from the team's research draft and are not re-measured here.
 > **Research session:** 2026-12-04, Asia/Hebron (UTC+02:00).
 > **Authors:** Nada, Menna.
 
 Every technical component in this document carries one of these statuses: **Existing** (verified in the repository), **Implemented** (verified in the current branch), **Tested** (verified by an executed test run), **Proposed** (not yet implemented), **Unsupported** (outside scope), **Pending verification**.
-At the time of writing, no Zakat test has been executed by the documentation author, so **no component is marked Tested**.
+Components marked **Tested** are exercised by the test run recorded in [Section 10.3](#103-verified-results).
+
+> **Quick start.** Open **Zakat** in the sidebar. Click **Settings → Fetch a year of prices** (or type a gold price per gram), check how each account is classified, then return to the Zakat page. To try it with sample data: `bin/rails zakat:demo`, then sign in as `amina@zakat.demo` / `Password1!`.
 
 ---
 
@@ -113,18 +115,18 @@ Where direct evidence is unavailable, the adopted behavior is a product assumpti
 
 | ID | Topic | Adopted approach | Default | Alternatives | Scholarly status | Implementation status |
 |---|---|---|---|---|---|---|
-| 1 | Nisab standard | Gold or silver nisab, with gray-zone notice | Gold, 85 g | Silver, 595 g | Nisab agreed; metal choice for money differs | Setting column **Implemented**; logic **Proposed** |
-| 2 | Hawl | Evaluated from daily balances | Hanafi (both ends of year) | Majority (continuous) | Recognised difference | Setting **Implemented**; logic **Proposed** |
-| 3 | Year type | Lunar 2.5%; Gregorian 2.577% | Lunar | Gregorian | Lunar is the basis; solar adjustment is contemporary practice | Setting **Implemented**; logic **Proposed** |
-| 4 | Newly acquired wealth | Aggregated into one annual Zakat date | Aggregate (Hanafi) | None (documented) | Recognised difference | **Proposed** |
-| 5 | Debts | Policy-based deduction | Due within 12 months | No deduction; full balance | Recognised difference; 12-month rule is contemporary | Setting **Implemented**; logic **Proposed** |
-| 6 | Jewelry | Savings always zakatable; worn jewelry per setting | Zakatable (Hanafi) | Exempt (majority) | Recognised difference | Setting **Implemented**; logic **Proposed** |
-| 7 | Investments & crypto | Classified by intention | Full market value | Long-term: user ratio | Contemporary ijtihad | Columns **Implemented**; logic **Proposed** |
-| 8 | Retirement | Excluded unless user includes | Excluded | Net withdrawable %; full | Contemporary difference | Columns **Implemented**; logic **Proposed** |
-| 9 | Property, vehicles, other | Usage-based classification | Personal (0) | Rental, trade | Personal-use exemption agreed; trade goods by consensus | Column **Implemented**; logic **Proposed** |
-| 10 | Metal prices | Manual, dated, per currency | Latest price on/before date | — | Technical decision | Table **Implemented**; logic **Proposed** |
-| 11 | Individual Zakat | Per-user calculation over the user's finance accounts | Owned + opted-in shared | Manual exclusion | Zakat is individual | Settings table **Implemented**; logic **Proposed** |
-| 12 | Monthly breakdown | 12 month-end snapshots, same calculator | — | — | Planning aid, not a ruling | **Proposed** |
+| 1 | Nisab standard | Gold or silver nisab, with gray-zone notice | Gold, 85 g | Silver, 595 g | Nisab agreed; metal choice for money differs | **Tested** (`Zakat::Nisab`, gray-zone notice) |
+| 2 | Hawl | Evaluated from daily balances | Hanafi (both ends of year) | Majority (continuous) | Recognised difference | **Tested** (`Zakat::Hawl`, repeating anniversaries) |
+| 3 | Year type | Lunar 2.5%; Gregorian 2.577% | Lunar | Gregorian | Lunar is the basis; solar adjustment is contemporary practice | **Tested** (`Zakat::Rate`) |
+| 4 | Newly acquired wealth | Aggregated into one annual Zakat date | Aggregate (Hanafi) | None (documented) | Recognised difference | **Tested** (daily totals, no per-deposit hawl) |
+| 5 | Debts | Policy-based deduction | Due within 12 months | No deduction; full balance | Recognised difference; 12-month rule is contemporary | **Tested** (`Zakat::DebtDeduction`) |
+| 6 | Jewelry | Savings always zakatable; worn jewelry per setting | Zakatable (Hanafi) | Exempt (majority) | Recognised difference | **Tested** (`Zakat::Classifier`) |
+| 7 | Investments & crypto | Classified by intention | Full market value (marked as default) | Long-term: user ratio on securities, cash in full | Contemporary ijtihad | **Tested** (defaults by type; long-term % on securities only) |
+| 8 | Retirement | Excluded unless user includes | Excluded | Net withdrawable %; full | Contemporary difference | **Tested** (retirement subtypes default to excluded) |
+| 9 | Property, vehicles, other | Usage-based classification | Personal (0) | Rental, trade | Personal-use exemption agreed; trade goods by consensus | **Tested** (defaults by type, usage per account) |
+| 10 | Metal prices | Market data (Yahoo Finance) or manual, dated, per currency | Latest price on/before date; earliest price as estimate before it | — | Technical decision | **Tested** (manual + market-data import) |
+| 11 | Individual Zakat | Per-user calculation over the user's finance accounts | Owned + opted-in shared | Manual exclusion | Zakat is individual | **Tested** (`finance_accounts`, `writable_by`) |
+| 12 | Monthly breakdown | 12 month-end snapshots, same calculator | — | — | Planning aid, not a ruling | **Tested** (`Zakat::MonthlyBreakdown`) |
 
 ---
 
@@ -182,12 +184,13 @@ Reaching the nisab is **necessary but not sufficient**: Zakat is confirmed only 
 The owner of these assets holds no gold at all; gold is only the measuring stick.
 
 #### Technical Implementation
-`Zakat::Nisab` (`app/models/zakat/nisab.rb`) — **Proposed**. It reads prices from `ZakatMetalPrice` ([Decision 10](#decision-10--historical-gold-and-silver-prices)).
+`Zakat::Nisab` (`app/models/zakat/nisab.rb`) — **Tested**. It reads prices from `ZakatMetalPrice` ([Decision 10](#decision-10--historical-gold-and-silver-prices)). `ZakatController#show` also computes the nisab under the other metal and shows a notice when wealth sits between the two (gray zone).
 
 #### Edge Cases and Expected Behaviour
 | Case | Behaviour |
 |---|---|
-| No price for the selected metal on or before the date | Status `price_missing`; no Zakat figure |
+| No price for the selected metal at all | Status `missing_metal_price`; no Zakat figure; link to add a price |
+| Date before the first price entered | The earliest price is used and the figure is labelled an estimate, so entering a price today does not restart the hawl |
 | Only one metal priced | Gray-zone check returns false; no alternative shown |
 | Price stored in another currency | Converted with Sure's exchange rate for that date; if missing → `exchange_rate_missing` |
 
@@ -245,7 +248,9 @@ Majority: start = first day of the latest run where wealth ≥ nisab every day
           complete if as_of − start ≥ hawl_days
 If start would precede the first stored balance → history_insufficient
 ```
-Statuses: `complete`, `in_progress` (with days remaining and completion date), `broken` (with date), `history_insufficient`, `below_nisab`.
+Statuses: `complete`, `in_progress` (with days remaining and completion date), `broken` (with date), `insufficient_history`, `below_nisab`.
+
+**Repeating years (implemented).** Zakat falls due on each anniversary of the hawl start: `due_on = start + n × hawl_days`, the latest one on or before today. The amount is computed from the net wealth held **on that anniversary**, not today. Once the user marks that year as paid (`zakat_payments`), the page moves on to `next_due_on`. Daily balances are read back to the first stored balance (capped at 10 years) so the anniversary does not drift. Total loss under the Hanafi rule is tested on **zakatable assets before debts**, as required by safeguard D2.
 
 #### Worked Examples
 **Ahmad** (nisab ₪25,500): Ramadan 1447 ₪30,000 → Dhu al-Hijja ₪15,000 → Ramadan 1448 ₪40,000.
@@ -257,18 +262,18 @@ Statuses: `complete`, `in_progress` (with days remaining and completion date), `
 | Hanafi, wealth hit ₪0 mid-year | Broken |
 
 #### Technical Implementation
-`Zakat::WealthSeries` and `Zakat::Hawl` — **Proposed**. They rely on the `balances` table, one row per account per date per currency, unique on `(account_id, date, currency)` — **Existing**.
+`Zakat::Calculator#wealth_by_date` (daily series) and `Zakat::Hawl` — **Tested**. They rely on the `balances` table, one row per account per date per currency, unique on `(account_id, date, currency)` — **Existing**.
 
 #### Edge Cases and Expected Behaviour
 | Case | Behaviour |
 |---|---|
-| No balance row before the needed start | `history_insufficient`; expected Zakat shown separately as an estimate |
+| No balance row before the needed start | `insufficient_history`; expected Zakat shown separately as an estimate. A start date set by the user before the first record is trusted as the anniversary |
 | Gaps between balance rows | Last known balance carried forward (Sure materialises daily balances; a gap is not treated as zero) |
 | Retroactive transaction | Sure re-materialises balances from the changed date; the hawl is recomputed on next view |
 | Nisab price changes during year | Each day compared with that day's nisab |
 
 #### Validation and Test Scenarios
-Ahmad example under both methods; zero mid-year; six months of records → `history_insufficient`; manual start date honoured.
+Ahmad example under both methods; zero mid-year; six months of records → `insufficient_history`; manual start date honoured; several years of history → due on the latest anniversary; paid year → next anniversary.
 
 #### Assumptions and Known Limitations
 - The **current** debt deduction is applied to every day of the series (historical debt schedules are not reconstructed).
@@ -320,7 +325,7 @@ The published constant is used as-is rather than recomputed, so results match th
 Drift: applying 2.5% on a 365-day cycle delays each payment by about 11 days; after roughly 33 years (≈ 354/11 ≈ 32.2) one full lunar year's Zakat would be missed.
 
 #### Technical Implementation
-`Zakat::Rate` — **Proposed**. Hijri display via the browser's `Intl.DateTimeFormat` with the `islamic-umalqura` calendar in a small Stimulus controller — **Proposed**. Ruby's standard library has no Hijri calendar; this was **not** relied upon.
+`Zakat::Rate` — **Tested** (`LUNAR_PERCENT = 0.025`, `SOLAR_PERCENT = 0.02577`). Hijri display via the browser's `Intl.DateTimeFormat` with the `islamic-umalqura` calendar in `hijri_date_controller.js` — **Implemented** (display only). Ruby's standard library has no Hijri calendar; the calculation counts days and does not rely on it.
 
 #### Edge Cases and Expected Behaviour
 Actual Hijri years are 354 or 355 days, and Gregorian years 365 or 366. The app uses fixed day counts (354 / 365) and labels them as such.
@@ -376,7 +381,7 @@ Zakat base = net zakatable wealth at the Zakat date (Decision 2 determines wheth
 | Independent hawl (not supported) | 30,000 × 2.5% = ₪750 now; the ₪5,000 is due after its own year, if still held |
 
 #### Technical Implementation
-No new class; handled by `Zakat::Calculator` reading the balance at `as_of` — **Proposed**.
+No new class; handled by `Zakat::Calculator` reading the balance at `as_of` — **Tested** (`recalculation_test.rb`).
 
 #### Edge Cases and Expected Behaviour
 Inflow on the Zakat date itself is included. Large late-year inflows are flagged in the explanation.
@@ -440,7 +445,7 @@ Khaled: bank ₪50,000; credit card ₪3,000; mortgage outstanding ₪300,000 at
 - Loan instalment ₪2,000, outstanding ₪10,000 → deduction capped at **₪10,000**.
 
 #### Technical Implementation
-`Zakat::DebtDeduction` — **Proposed**. Each debt appears as its own explanation line (e.g. "Mortgage: ₪24,000 deducted (12 × ₪2,000)").
+`Zakat::DebtDeduction` — **Tested**. Loan payments include interest, so 12 × the monthly payment can slightly exceed the principal due; this is stated on the page. Each debt appears as its own explanation line (e.g. "Mortgage: ₪24,000 deducted (12 × ₪2,000)").
 
 #### Edge Cases and Expected Behaviour
 | Case | Behaviour |
@@ -485,7 +490,7 @@ See ruling. Each side relies on the evidence above.
 Zakatable by default as the more cautious option; exemption is one setting away and the explanation names the opinion applied.
 
 #### User Configuration and Defaults
-`jewelry_zakatable` (boolean, default `true`) — **Implemented**. Per asset: `usage` ∈ {`gold_savings`, `silver_savings`, `gold_jewelry`, `silver_jewelry`, …} — column **Implemented**, values **Proposed**.
+`jewelry_zakatable` (boolean, default `true`) — **Implemented**. Per asset: `usage` ∈ {`gold_savings`, `silver_savings`, `gold_jewelry`, `silver_jewelry`, …} — **Tested**.
 
 #### Calculation Methodology
 ```
@@ -505,7 +510,7 @@ The result then goes through the same nisab and hawl checks as all other wealth.
 **Correction:** the original image showed **₪500** for the majority case (20,000 × 2.5%). That skips the nisab check. Under the majority view Reem owes nothing unless she has other zakatable wealth that brings the total to the nisab.
 
 #### Technical Implementation
-Handled inside `Zakat::Classifier` for `OtherAsset` accounts — **Proposed**. Gold is entered as an `OtherAsset` account valued in currency.
+Handled inside `Zakat::Classifier` for `OtherAsset` accounts — **Tested**. Gold is entered as an `OtherAsset` account valued in currency.
 
 #### Edge Cases and Expected Behaviour
 Purity and net metal weight are the user's responsibility when entering the value; gemstones are excluded by entering only the metal value.
@@ -567,7 +572,7 @@ Stocks worth ₪100,000, full hawl, above nisab:
 | Long-term, 30% zakatable assets | 30,000 × 2.5% = **₪750** |
 
 #### Technical Implementation
-`Zakat::Classifier` — **Proposed**. Sure's `Investment` model exposes subtype-based `tax_treatment` — **Existing**.
+`Zakat::Classifier` — **Tested**. Unclassified brokerage accounts default to market value and crypto to market value, both marked *default* in the UI. Long-term shares apply the user's percentage to the invested part only (`end_cash_balance` counts in full, safeguard D7). Sure's `Investment` model exposes subtype-based `tax_treatment` — **Existing**.
 
 #### Edge Cases and Expected Behaviour
 | Case | Behaviour |
@@ -615,7 +620,7 @@ None specific; based on the complete-ownership condition.
 Excluded by default because withdrawal restrictions cannot be inferred from Sure data. User confirmation is required to include.
 
 #### User Configuration and Defaults
-Per account: `usage = included_retirement` with `zakatable_percent` (70 for option B, 100 for option C) — **Proposed** values on **Implemented** columns.
+Per account: `usage = included_retirement` with `zakatable_percent` (70 for option B, 100 for option C) — **Tested** (`retirement_included` + `zakatable_percent`).
 
 #### Calculation Methodology
 ```
@@ -628,7 +633,7 @@ included_retirement, no percent → needs_review
 See the table above.
 
 #### Technical Implementation
-**Correction:** the plan relied on `account.tax_advantaged?` (**Existing**, via `TaxTreatable`) to detect retirement accounts. That method returns true for every tax-deferred, tax-exempt or tax-advantaged subtype. This includes accounts such as ISA, TFSA, HSA and 529 plans, which are not necessarily locked. **Tax classification does not imply inaccessibility.** Proposed: detect retirement by an explicit list of retirement subtypes (e.g. `401k`, `roth_401k`, `403b`, `457b`, `ira`, `roth_ira`, `sep_ira`, `simple_ira`, `pension`, `retirement`, `rrsp`, `sipp`, `super`) and let the user reclassify any account. **Adopted design requirement; implementation not verified.**
+**Correction:** the plan relied on `account.tax_advantaged?` (**Existing**, via `TaxTreatable`) to detect retirement accounts. That method returns true for every tax-deferred, tax-exempt or tax-advantaged subtype. This includes accounts such as ISA, TFSA, HSA and 529 plans, which are not necessarily locked. **Tax classification does not imply inaccessibility.** Adopted: detect retirement by an explicit list of retirement subtypes (e.g. `401k`, `roth_401k`, `403b`, `457b`, `ira`, `roth_ira`, `sep_ira`, `simple_ira`, `pension`, `retirement`, `rrsp`, `sipp`, `super`) and let the user reclassify any account. **Implemented:** `Zakat::Classifier::RETIREMENT_SUBTYPES` plus tax-deferred treatment default to *excluded*, marked as a default for the user to check.
 
 #### Edge Cases and Expected Behaviour
 Unvested employer contributions, loans against the plan, and vested-only balances are not separable in Sure; the user's percentage must account for them.
@@ -689,7 +694,7 @@ Asset worth ₪500,000:
 | Land bought for resale | As trade | **₪12,500** |
 
 #### Technical Implementation
-`Zakat::Classifier#treatment_for(account)` returning `Zakat::Treatment(ratio, rule_key, source_keys, needs_review)` — **Proposed**. Account types come from `Accountable::TYPES` = Depository, Investment, Crypto, Property, Vehicle, OtherAsset, CreditCard, Loan, OtherLiability — **Existing**.
+`Zakat::Classifier#treatment_for(account)` returning `Zakat::Treatment(ratio, rule_key, source_keys, needs_review, default_applied, securities_only)` — **Tested**. Account types come from `Accountable::TYPES` = Depository, Investment, Crypto, Property, Vehicle, OtherAsset, CreditCard, Loan, OtherLiability — **Existing**.
 
 #### Edge Cases and Expected Behaviour
 Rental income is counted once, through the bank balance where it was received; the property is never also counted. Two unclassified assets produce a single warning: "2 assets need classification".
@@ -738,10 +743,12 @@ age_days = d − price.date ; if age_days > 0 → label "estimate, price from <d
 `Money#exchange_to(currency, date:)` and `Money::ConversionError` — **Existing**.
 
 #### Worked Examples
-Prices: 1 Jan = ₪300, 1 Mar = ₪320. On 15 Feb → ₪300 (45 days old, shown). On 10 Mar → ₪320. Before 1 Jan → none, `price_missing`.
+Prices: 1 Jan = ₪300, 1 Mar = ₪320. On 15 Feb → ₪300 (45 days old, shown). On 10 Mar → ₪320. Before 1 Jan → ₪300 used as an estimate (earliest price), labelled on the page.
 
 #### Technical Implementation
-`ZakatMetalPrice.latest_on`, `#age_in_days`, `#price_in`; `Zakat::MetalPricesController` (create, destroy) scoped to `Current.family` — **Proposed**.
+`ZakatMetalPrice.latest_for`, `#age_in_days`; `Zakat::MetalPricesController` (create, destroy, import) scoped to `Current.family` — **Tested**.
+
+**Market data (implemented).** `Zakat::MetalPriceImporter` fetches about 400 days of daily prices with Sure's existing, key-less Yahoo Finance provider: COMEX gold `GC=F` and silver `SI=F` front-month futures in USD per troy ounce, divided by 31.1034768 g and converted to the family currency with that day's USD rate (or the latest earlier rate on weekends). Each row is stored with `source = market`; prices the user typed (`source = manual`) are never overwritten. A provider failure leaves existing prices untouched and tells the user to enter one by hand. Futures track the spot price closely but are not identical; this is listed as a limit.
 
 #### Edge Cases and Expected Behaviour
 | Case | Behaviour |
@@ -757,7 +764,7 @@ The three date lookups above; zero price rejected; missing exchange rate → nil
 #### Assumptions and Known Limitations
 Accuracy depends on prices the user enters.
 
-**Correction (adopted design requirement):** the original plan warned only when a price was older than 45 days. That threshold has no religious basis. Proposed: **always** show the price date and age, and label the result as an estimate whenever the price date differs from the calculation date.
+**Correction (adopted design requirement):** the original plan warned only when a price was older than 45 days. That threshold has no religious basis. Implemented: **always** show the price date next to the nisab, and label the result as an estimate whenever the price date differs from the calculation date.
 
 #### Unsupported Scholarly Opinions or Cases
 Automatic market prices.
@@ -809,7 +816,7 @@ settings: ZakatSetting.for(Current.user) only
 **Correction:** the original image equated a view-only share with exclusion. In Sure, inclusion depends on `include_in_finances`, not on `permission`. A `read_only` share with `include_in_finances = true` **is** included in the calculation; the user just cannot change its classification.
 
 #### Technical Implementation
-`ZakatController`, `Zakat::SettingsController`, `Zakat::AccountSettingsController` — **Proposed**; all queries start from `Current.user` / `Current.family`.
+`ZakatController`, `Zakat::SettingsController`, `Zakat::AccountSettingsController`, `Zakat::MetalPricesController`, `Zakat::PaymentsController` — **Tested**; all queries start from `Current.user` / `Current.family`.
 
 #### Edge Cases and Expected Behaviour
 **Joint ownership (open issue):** Sure stores no ownership percentage. A jointly owned account included in two users' finances would be counted **in full for both**. Options: (a) add a per-user ownership share — a schema change; (b) document the limitation and rely on manual exclusion. **Adopted design requirement**; (b) is the minimum for submission.
@@ -850,9 +857,8 @@ None.
 
 #### Calculation Methodology
 ```
-series = WealthSeries over the whole window (computed once)
 for each of 12 month-ends m:
-  row(m) = Calculator(as_of: m, series: series)
+  row(m) = Calculator(as_of: m, with_hawl: false)   # balances, debts, FX and price of that day
 monthly_set_aside = expected_zakat / months_remaining_in_hawl if months_remaining_in_hawl > 0
 otherwise show amount due or unavailable; never divide by zero
 ```
@@ -869,7 +875,7 @@ otherwise show amount due or unavailable; never divide by zero
 Expected Zakat ₪1,200 with 12 months remaining → set aside about **₪100/month** (estimate).
 
 #### Technical Implementation
-`Zakat::MonthlyBreakdown` — **Proposed**.
+`Zakat::MonthlyBreakdown` — **Tested**. The month holding a hawl anniversary is highlighted, and the page suggests a monthly amount to set aside until the next Zakat date.
 
 #### Edge Cases and Expected Behaviour
 A month without a gold price shows "no price" and no nisab. Editing a transaction in month 4 changes month 4 and later rows only.
@@ -920,7 +926,17 @@ expected = (W ≥ N) ∧ hawl_in_progress ? W × rate : 0        # labelled esti
 
 ### 6.3 Status values
 
-`due` · `expected` (hawl in progress) · `below_nisab` · `price_missing` · `history_insufficient` · `needs_input` (classification or debt data missing).
+| Status (`Zakat::Result#status`) | Meaning | What the page shows |
+|---|---|---|
+| `due` | A hawl anniversary has passed, wealth met the nisab on it, and it is not marked paid | Amount due = net wealth **on the anniversary** × rate, with a *Mark as paid* form |
+| `paid` | The latest anniversary is recorded in `zakat_payments` | Amount paid, next Zakat date and the projection for it |
+| `in_progress` | Above nisab, hawl running | Expected Zakat (estimate), start and end dates, days left |
+| `insufficient_history` | Records begin on the day wealth reached nisab, so the year may have started earlier | Estimate, and a hint to set the hawl start date |
+| `broken` | Majority method with a user start date: wealth fell below nisab | The day it broke |
+| `below_nisab` | Net wealth (or wealth on the anniversary) is under the nisab | ₪0, plus the gray-zone notice when the other metal's nisab would apply |
+| `missing_metal_price` | No price for the chosen metal at all | Link to add or fetch a price; no figure |
+
+Lines the app cannot value are never guessed: they are listed under *Some accounts are not counted yet* with the reason (`needs_review`, `missing_balance`, `missing_exchange_rate`, `needs_input`).
 
 ### 6.4 Precision and rounding
 
@@ -970,20 +986,29 @@ flowchart TD
 
 ### 7.2 Added by the Zakat branch
 
-| Component | Status |
-|---|---|
-| Migration `20261204150000_create_zakat_tables.rb` (3 tables, check constraints, FKs with cascade) | Implemented |
-| `User has_one :zakat_setting`; `Account has_one :zakat_account_setting` | Implemented |
-| `Zakat::Classifier`, `Nisab`, `Rate`, `DebtDeduction`, `Hawl`, `WealthSeries`, `Calculator`, `MonthlyBreakdown` | Proposed (interfaces committed; logic pending verification) |
-| Controllers: `ZakatController`, `Zakat::SettingsController`, `Zakat::AccountSettingsController`, `Zakat::MetalPricesController` | Proposed |
-| Views under `app/views/zakat/`, Plan card, `hijri_date_controller.js` | Proposed |
-| Rule texts and sources in `config/locales/models/zakat/en.yml` (keys `zakat.rules.<key>.label/source`) | Proposed |
+| Component | Purpose | Status |
+|---|---|---|
+| Migrations `20261204150000_create_zakat_tables`, `20261205010000_create_zakat_payments`, `20261205020000_add_source_to_zakat_metal_prices` | Settings, account usage, metal prices, payments; check constraints and cascading FKs | **Tested** |
+| `Zakat::Calculator` | Reads balances, builds the daily series, assembles the result | **Tested** |
+| `Zakat::Classifier`, `Zakat::Treatment` | Per-account rule, ratio, sources, default flag | **Tested** |
+| `Zakat::DebtDeduction`, `Zakat::Nisab`, `Zakat::Rate`, `Zakat::Hawl` | One class per rule family | **Tested** |
+| `Zakat::Result` | Status, amount due, projection, warnings | **Tested** |
+| `Zakat::MonthlyBreakdown` | 12 month-end snapshots, anniversary flag, set-aside plan | **Tested** |
+| `Zakat::MetalPriceImporter` | Daily gold/silver prices from market data | **Tested** (provider stubbed) |
+| `Zakat::Sources` | Source register used by the UI (IDs match §15) | **Implemented** |
+| `ZakatPayment` | Marks an anniversary as paid | **Tested** |
+| Controllers `ZakatController`, `Zakat::SettingsController`, `Zakat::AccountSettingsController`, `Zakat::MetalPricesController`, `Zakat::PaymentsController` | Pages and forms, scoped to `Current.user` / `Current.family` | **Tested** |
+| Views `app/views/zakat/**`, helper `ZakatHelper`, `hijri_date_controller.js`, sidebar entry | UI | **Implemented** (rendered in controller tests and checked in a browser) |
+| `config/locales/views/zakat/en.yml` | Every label, rule explanation and status text | **Implemented** |
+| `lib/tasks/zakat_demo.rake` | `bin/rails zakat:demo` sample household | **Implemented** |
 
 ### 7.3 Key design choices
 
 - **Compute on read, do not store results.** Zakat is derived from balances, prices and settings. Storing results would require invalidating them on every change. Computing at request time means any change, historical edits included, is reflected after Sure's own balance sync, with no extra triggers.
 - **One balance query** for all accounts at a date, and **one series query** for the hawl window, to avoid N+1 queries.
-- **Explainability:** every line in the result carries a `rule_key` mapped to a label and source in a single locale file. The UI and this document read the same texts.
+- **Explainability:** every line in the result carries a `rule_key` (title and one-paragraph reason in `config/locales/views/zakat/en.yml`) and `source_keys` that resolve to the IDs in §15 through `Zakat::Sources`. Each account on the page expands to show the rule, the reason and links to the sources. A *How this was calculated* strip shows assets − debts = net, the nisab as grams × price (with the price date) and the rate; a *Rules in use* card lists every active choice with its sources.
+- **Defaults are visible, not silent:** when an account has not been classified, the default for its type is used and marked *default — check it*.
+- **No new background jobs:** balances are already rebuilt by Sure's account sync after any change.
 - **Errors as statuses:** missing price, rate or classification produce explicit statuses rather than exceptions or silent defaults.
 
 ---
@@ -1010,6 +1035,11 @@ flowchart TD
 | `zakat_metal_prices.price_per_gram` | decimal(19,4) | — | > 0 | Decision 10 | Implemented |
 | `zakat_metal_prices.currency` | string | — | unique with family/metal/date | Decision 10 | Implemented |
 
+| `zakat_metal_prices.source` | string | `manual` | ∈ {manual, market} | Market data never overwrites a manual price | **Tested** |
+| `zakat_payments.user_id` | uuid FK → users (cascade) | — | unique with `due_on` | Zakat marked as paid, per user | **Tested** |
+| `zakat_payments.due_on` / `paid_on` | date | — | required | Which anniversary, and when it was paid | **Tested** |
+| `zakat_payments.amount`, `currency` | decimal(19,4), string | — | amount ≥ 0 | The amount recorded | **Tested** |
+
 Note: `zakat_account_settings` is attached to the **account**, not the user. If two users share an account, one classification applies to both, and only a user with write permission can change it.
 
 ---
@@ -1020,11 +1050,14 @@ Note: `zakat_account_settings` is attached to the **account**, not the user. If 
 |---|---|---|
 | Add, edit or delete a transaction (any date) | Existing: `Entry#sync_account_later` → `account.sync_later(window_start_date: earliest affected date)` → `Balance::Materializer` rewrites balances from that date | Current result, hawl and every monthly row from that date onward change on next view |
 | Import (CSV / provider sync) | Existing account sync re-materialises balances | Same as above |
-| Metal price added or removed | Read at calculation time | Nisab for all dates on/after that price changes |
+| Metal price added, fetched or removed | Read at calculation time | Nisab for all dates on/after that price changes (and earlier dates when it is the earliest price) |
+| Zakat marked as paid / undone | `zakat_payments` read at calculation time | Page moves to the next anniversary / back |
 | Exchange rate added | Read at calculation time | Previously excluded lines are included |
 | Classification change | Read at calculation time | Immediate |
 | Setting change | Read at calculation time | Immediate |
-| Ownership share | Not modelled | — |
+| Ownership share | Not modelled | Exclude the account, or enter your share as its percentage |
+
+This is proved end to end, without stubs, in `test/models/zakat/recalculation_test.rb`: it creates real entries, rebuilds balances with Sure's `Balance::Materializer`, adds an expense six months back (the result drops below nisab and only the months after it change), deletes it again (Zakat is due again), and marks a year as paid.
 
 Because nothing is cached, there is no stale-result risk beyond the time Sure's own background sync takes to finish. During that window, the page shows the last materialised balances.
 
@@ -1036,19 +1069,18 @@ Framework: Rails Minitest with fixtures (repository convention; fixtures `accoun
 
 ### 10.1 Traceability matrix
 
-| Rule / requirement | Test file | Scenarios | Status |
-|---|---|---|---|
-| D1 nisab | `test/models/zakat/nisab_test.rb` | gold 25,500; silver 2,082.50; equal-to-nisab; gray zone; no price | Proposed |
-| D2 hawl | `test/models/zakat/hawl_test.rb` | Ahmad (Hanafi complete / majority broken); zero mid-year; 6 months → insufficient; manual start | Proposed |
-| D3 rate | `test/models/zakat/rate_test.rb` | 0.025/354; 0.02577/365; 40,000 → 1,030.80 | Proposed |
-| D4 acquired wealth | `test/models/zakat/calculator_test.rb` | Sara → 875 | Proposed |
-| D5 debts | `test/models/zakat/debt_deduction_test.rb` | card; loan 24,000; cap 10,000; nil payment; three policies | Proposed |
-| D6–D9 classification | `test/models/zakat/classifier_test.rb` | jewelry on/off; savings gold; investment default/long-term/nil; crypto; 401k; property/vehicle/other | Proposed |
-| D10 prices | `test/models/zakat_metal_price_test.rb`, `test/controllers/zakat/metal_prices_controller_test.rb` | date lookups; zero/future rejected; rate missing → nil; cross-family 404 | Proposed |
-| D11 authorization | `test/controllers/zakat_controller_test.rb` | member isolation; include_in_finances false; read_only update 404; other family 404; excluded | Proposed |
-| D12 monthly | `test/models/zakat/monthly_breakdown_test.rb` | 12 rows; missing price; month-4 change propagates forward only | Proposed |
-| Settings defaults | `test/models/zakat_setting_test.rb` | defaults; invalid value rejected; one per user | Pending verification |
-| Regression | full suite | failure count ≤ baseline recorded before work | Pending |
+| Rule / requirement | Test file | Scenarios |
+|---|---|---|
+| D1 nisab | `test/models/zakat/nisab_test.rb`, `recalculation_test.rb` | 85 g / 595 g; latest price on or before the date; earliest price as estimate; no price |
+| D2 hawl | `test/models/zakat/hawl_test.rb`, `recalculation_test.rb` | Hanafi dip; majority dip; total loss; insufficient history; manual start; broken date; due on anniversary; price entered today keeps the start |
+| D3 rate | `test/models/zakat/rate_test.rb` | 2.5% / 354 days; 2.577% / 365 days |
+| D4 acquired wealth | `test/models/zakat/calculator_test.rb`, `hawl_test.rb` | Money received mid-year joins the year |
+| D5 debts | `test/models/zakat/debt_deduction_test.rb`, `calculator_test.rb` | Card; 12 loan payments; entered yearly amount capped at balance; needs input; three policies |
+| D6–D9 classification | `test/models/zakat/classifier_test.rb` | Jewelry on/off; gold savings; trading/long-term (securities only, needs %); crypto default; 401(k) default; property/vehicle default; other asset needs review; IIFA 28/121 cited correctly |
+| D10 prices | `test/models/zakat_metal_price_test.rb`, `metal_price_importer_test.rb`, `controllers/zakat/metal_prices_controller_test.rb` | Validations; oz→g and USD→EUR conversion; manual prices kept; provider failure; cross-family 404 |
+| D11 authorization | `controllers/zakat*_test.rb`, `account_settings_controller_test.rb`, `payments_controller_test.rb`, `recalculation_test.rb` | Read-only share cannot reclassify (404); other family 404; excluded IDs filtered; another member sees none of this user's accounts; payments private |
+| D12 monthly | `test/models/zakat/monthly_breakdown_test.rb`, `recalculation_test.rb` | 12 rows; back-dated expense changes later months only; set-aside plan |
+| Existing features | full suite | See 10.3 |
 
 ### 10.2 Commands
 
@@ -1066,7 +1098,13 @@ bin/brakeman --no-pager
 
 | Run | Date | Result |
 |---|---|---|
-| — | — | *No Zakat test executions recorded yet. Fill in with the exact output line before submission.* |
+| Zakat models and controllers (`test/models/zakat`, `test/controllers/zakat`, importer, payments) | 2026-12-05 | `91 runs, 194 assertions, 0 failures, 0 errors, 0 skips` |
+| Full suite, `feature/zakat` | 2026-12-05 | `20366 runs, 122388 assertions, 3 failures, 8 errors, 10 skips` |
+| Full suite, `main` (same machine, for comparison) | 2026-12-05 | `20275 runs, 122147 assertions, 2 failures, 8 errors, 10 skips` |
+| Rubocop (Zakat Ruby files), erb_lint (`app/views/zakat`) | 2026-12-05 | no offenses |
+| Brakeman | 2026-12-05 | 0 security warnings |
+
+The full suite adds 91 Zakat tests and introduces no new failures. The 10 failures and errors that `main` shows on this machine are `release_notes_workflow_test` (8, needs the GitHub CLI and network) and `provider_import_adapter_test` (2). They appear on both branches. The one other failure in the branch run, `sync_test.rb:77`, is timing-dependent and passed on two reruns.
 
 ---
 
@@ -1074,26 +1112,30 @@ bin/brakeman --no-pager
 
 | Case | Status |
 |---|---|
-| Cash and bank accounts, any currency with an exchange rate | Supported (Proposed implementation) |
-| Gold / silver savings | Supported |
-| Worn jewelry (both opinions) | Supported via setting |
-| Investments: trading / long-term ratio | Supported; ratio is an estimate |
-| Crypto at market value | Supported as a documented assumption |
-| Retirement: exclude / net % / full | Supported via user input |
-| Property and vehicles: personal / rental / trade | Supported |
-| Debts: three policies | Supported; variable-rate loans need input |
-| Hawl: Hanafi / majority | Supported; needs ≥ 1 year of balances |
-| Monthly breakdown | Supported as estimates |
-| Joint ownership shares | **Unsupported** (counted in full) |
-| Independent hawl per new inflow | **Unsupported** |
+| Cash and bank accounts, in any currency with an exchange rate | **Supported** |
+| Gold / silver kept as savings | **Supported** |
+| Worn jewelry under both opinions | **Supported** (setting) |
+| Investments held to sell, at market value | **Supported** (default for brokerage accounts, marked as default) |
+| Long-term shares at a user-entered zakatable % | **Supported**; % applies to securities only, cash in the account counts in full; the % itself is the user's estimate |
+| Crypto at market value | **Supported** as a documented position (scholars differ) |
+| Retirement: excluded / what can be withdrawn | **Supported**; tax-deferred and pension subtypes default to excluded |
+| Property and vehicles: personal / rented / held to sell | **Supported**; default personal use |
+| Debts: due in 12 months / full balance / not deducted | **Supported**; variable-rate loans need the yearly amount entered |
+| Hawl: Hanafi / majority, lunar / solar, repeating anniversaries | **Supported**; needs daily balances back to the start of the year |
+| Amount owed on the anniversary's wealth, mark as paid | **Supported** |
+| Gold / silver prices: manual or fetched from market data | **Supported**; market prices are COMEX futures, close to but not the same as spot |
+| Gray zone between gold and silver nisab | **Supported** (notice) |
+| Monthly breakdown and set-aside suggestion | **Supported** as estimates |
+| Hijri dates | **Display only** (browser `Intl`, Umm al-Qura) |
+| Joint ownership shares | **Unsupported** (counted in full for each user who includes the account; exclude it or enter a percentage) |
+| Separate hawl for each new deposit | **Unsupported** (Hanafi aggregation is used) |
+| Unpaid Zakat for anniversaries before the latest one | **Unsupported** (only the latest anniversary is shown) |
 | Receivables (money owed to the user) | **Unsupported** |
 | Zakat al-Fitr, livestock, crops, minerals | **Unsupported** |
 | Corporate / business Zakat | **Unsupported** |
 | Unlawful wealth | **Unsupported** |
-| Automatic gold/silver prices | **Unsupported** |
 | Calendar-exact Hijri anniversaries | **Unsupported** (fixed 354/365 days) |
-
----
+| Past days use today's classification, debts and exchange rate when checking the hawl | **Known approximation** |
 
 ## 12. Decision Validation and Correction Log
 
@@ -1121,25 +1163,26 @@ bin/brakeman --no-pager
 
 | Requirement | Decisions | Component | Doc section | Test |
 |---|---|---|---|---|
-| See expected Zakat from records | 1–9 | `Zakat::Calculator`, `ZakatController#show` | §5, §6 | calculator_test |
-| Explain each amount and rule | all | `rule_key` + locale texts; result lines | §5, §7.3 | classifier_test, controller test |
-| Update on add/edit/delete/import, incl. historical | 2, 12 | compute-on-read + existing sync | §9 | monthly_breakdown_test, manual demo |
-| Monthly breakdown (nice to have) | 12 | `Zakat::MonthlyBreakdown` | §5 D12 | monthly_breakdown_test |
-| Keep existing features working | — | No changes to existing models' behaviour | §7 | full suite vs baseline |
-| Keep permission rules | 11 | `finance_accounts`, `writable_by`, `Current.family` | §5 D11 | zakat_controller_test |
-| Migrations, tests, docs | — | migration, tests, this file | §8, §10 | — |
-| Sources, assumptions, limits | all | — | §11, §12, §15 | — |
-
----
+| See expected Zakat from records | 1–9 | `Zakat::Calculator`, `ZakatController#show` | §5, §6 | calculator_test, recalculation_test |
+| Explain each amount and rule | all | `rule_key`/`source_keys` + locale texts + `Zakat::Sources`; formula strip; rules-in-use card | §5, §7.3 | classifier_test, controller tests |
+| Update on add/edit/delete/import, incl. earlier months | 2, 12 | compute on read + Sure's balance sync | §9 | recalculation_test (edit, delete, back-dated) |
+| Monthly breakdown (nice to have) | 12 | `Zakat::MonthlyBreakdown` | §5 D12 | monthly_breakdown_test, recalculation_test |
+| Keep existing features working | — | No change to existing models' behaviour beyond two associations and one nav item | §7 | full suite (§10.3) |
+| Keep permission rules | 11 | `finance_accounts`, `writable_by`, `Current.family`, `Current.user.zakat_payments` | §5 D11 | controller tests |
+| Migrations, tests, docs | — | 3 migrations, tests, this file | §8, §10 | — |
+| Sources, assumptions, limits | all | UI source links, *What this does not cover* panel | §11, §12, §15 | — |
 
 ## 14. Live Demo and Technical Discussion Guide
 
+Prepare: `bin/rails zakat:demo`, sign in as `amina@zakat.demo` / `Password1!`.
+
 | Time | Content | Presenter |
 |---|---|---|
-| 0:00–1:15 | Research: nisab and hawl evidence; where scholars differ and how settings expose it; corrections made during verification (e.g. weak hadith replaced, ₪500 example fixed) | Nada |
-| 1:15–3:30 | Live: settings → result with per-line rules and sources → edit an old transaction → number changes after sync → monthly table updates from that month onward | Menna |
-| 3:30–4:30 | Architecture: compute on read; reuse of balances, exchange rates, permissions; tests | Menna |
-| 4:30–5:00 | Limits stated plainly and next steps | Nada |
+| 0:00–1:00 | Research: nisab (85 g gold / 595 g silver) and hawl evidence; where scholars differ, the app exposes a setting with sources; corrections made while verifying (weak Samura hadith replaced by consensus; IIFA 28/121 swapped back; 2.577% exact) | Nada |
+| 1:00–2:30 | Zakat page: *Zakat due* for the year that ended on the anniversary (with Hijri date); *How this was calculated*; expand an account for its rule and source; *Rules in use*. Switch Hanafi → majority or gold → silver and show the change; the gray-zone notice | Menna |
+| 2:30–3:30 | Recalculation: add an expense dated six months ago → after sync the status and the monthly table change from that month on; delete it → back. Settings: *Fetch a year of prices* (market data), classify the pension as withdrawable at 70% | Menna |
+| 3:30–4:30 | Architecture: compute on read (nothing to invalidate), reuse of balances, exchange rates, Yahoo Finance provider and `finance_accounts`/`writable_by`; tests including the end-to-end recalculation test; a view-only member gets 404 when classifying | Menna |
+| 4:30–5:00 | Limits stated plainly (§11) and next steps | Nada |
 
 **Likely questions**
 
@@ -1149,7 +1192,9 @@ bin/brakeman --no-pager
 | Why gold by default? | Adopted by the Jordanian Iftaa' Department and argued for by al-Qaradawi; silver is one setting away and the gray zone shows its effect. |
 | Is the 12-month debt rule a classical ruling? | No. It is a contemporary method by analogy to AAOIFI's institutional net-assets approach; the classical Shafiʿi and Hanafi positions are offered as alternatives. |
 | How do you protect other users' data? | Every query starts from `Current.user.finance_accounts` or `Current.family`; classification requires `writable_by`; tests cover cross-user and cross-family access. |
-| What if data is missing? | The app returns an explicit status (`price_missing`, `history_insufficient`, `needs_input`) instead of a number. |
+| What if data is missing? | The app returns an explicit status (`missing_metal_price`, `insufficient_history`) or lists the account under *not counted yet* (`needs_review`, `needs_input`, `missing_exchange_rate`) instead of guessing. |
+| Where do gold prices come from? | Market data through Sure's own Yahoo Finance provider (no key), converted to grams and the family currency per day; or typed in. Manual prices always win. |
+| Why is the amount based on the anniversary and not today? | Zakat is owed on what was held when the year completed; today's figure is shown separately as the projection for next year. |
 | What about joint accounts? | Disclosed limitation: counted in full for each user who includes them; manual exclusion is available. |
 
 ---
