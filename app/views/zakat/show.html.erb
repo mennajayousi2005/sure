@@ -1,2 +1,110 @@
-<h1>Zakat</h1>
-<p><%= @result.status %> — <%= @result.net_wealth %> <%= @result.currency %></p>
+<div class="max-w-3xl mx-auto py-8 px-4">
+  <div class="flex items-center justify-between mb-6">
+    <h1 class="text-2xl font-semibold text-gray-900">Zakat</h1>
+    <%= link_to "Settings", edit_zakat_settings_path, class: "text-sm font-medium text-blue-600 hover:text-blue-700" %>
+  </div>
+
+  <% status_labels = {
+       missing_metal_price: [ "Missing metal price", "gray" ],
+       below_nisab: [ "Below nisab", "gray" ],
+       insufficient_history: [ "Not enough history yet", "yellow" ],
+       in_progress: [ "Hawl in progress (estimate)", "yellow" ],
+       broken: [ "Hawl reset", "yellow" ],
+       due: [ "Zakat due", "green" ]
+     } %>
+  <% label, color = status_labels.fetch(@result.status, [ @result.status.to_s.humanize, "gray" ]) %>
+
+  <div class="rounded-xl border border-gray-200 p-6 mb-6">
+    <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-<%= color %>-100 text-<%= color %>-800 mb-4">
+      <%= label %>
+    </span>
+
+    <dl class="grid grid-cols-2 gap-4 text-sm">
+      <div>
+        <dt class="text-gray-500">Net zakatable wealth</dt>
+        <dd class="text-lg font-semibold text-gray-900"><%= number_to_currency(@result.net_wealth, unit: @result.currency) %></dd>
+      </div>
+      <div>
+        <dt class="text-gray-500">Nisab threshold</dt>
+        <dd class="text-lg font-semibold text-gray-900">
+          <%= @result.nisab ? number_to_currency(@result.nisab.amount, unit: @result.currency) : "Not set (metal price needed)" %>
+        </dd>
+      </div>
+      <div>
+        <dt class="text-gray-500">Hawl</dt>
+        <dd class="text-gray-900"><%= @result.hawl.state.to_s.humanize %></dd>
+      </div>
+      <div>
+        <dt class="text-gray-500"><%= @result.status == :due ? "Zakat due now" : "Estimated if due" %></dt>
+        <dd class="text-lg font-semibold text-gray-900">
+          <% if @result.projected_amount %>
+            <%= number_to_currency(@result.projected_amount, unit: @result.currency) %>
+          <% else %>
+            —
+          <% end %>
+        </dd>
+      </div>
+    </dl>
+  </div>
+
+  <% if @result.warnings.any? %>
+    <div class="rounded-xl border border-yellow-200 bg-yellow-50 p-4 mb-6">
+      <h2 class="text-sm font-semibold text-yellow-800 mb-2">Needs your attention</h2>
+      <ul class="text-sm text-yellow-800 space-y-1">
+        <% @result.warnings.each do |reason, accounts| %>
+          <li><strong><%= reason.to_s.humanize %>:</strong> <%= accounts.map(&:name).to_sentence %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="rounded-xl border border-gray-200 overflow-hidden mb-6">
+    <h2 class="text-sm font-semibold text-gray-900 px-4 py-3 border-b border-gray-200">Assets</h2>
+    <table class="min-w-full text-sm">
+      <thead class="bg-gray-50 text-gray-500">
+        <tr>
+          <th class="text-left font-medium px-4 py-2">Account</th>
+          <th class="text-left font-medium px-4 py-2">Balance</th>
+          <th class="text-left font-medium px-4 py-2">Rule</th>
+          <th class="text-right font-medium px-4 py-2">Zakatable</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        <% @result.asset_lines.each do |line| %>
+          <tr>
+            <td class="px-4 py-2 text-gray-900"><%= line.account.name %></td>
+            <td class="px-4 py-2 text-gray-500"><%= number_to_currency(line.balance, unit: @result.currency) %></td>
+            <td class="px-4 py-2 text-gray-500"><%= (line.treatment&.rule_key || line.excluded_reason).to_s.humanize %></td>
+            <td class="px-4 py-2 text-right text-gray-900"><%= number_to_currency(line.zakatable_amount || 0, unit: @result.currency) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+
+  <% if @result.debt_lines.any? %>
+    <div class="rounded-xl border border-gray-200 overflow-hidden">
+      <h2 class="text-sm font-semibold text-gray-900 px-4 py-3 border-b border-gray-200">Debts deducted</h2>
+      <table class="min-w-full text-sm">
+        <thead class="bg-gray-50 text-gray-500">
+          <tr>
+            <th class="text-left font-medium px-4 py-2">Account</th>
+            <th class="text-left font-medium px-4 py-2">Balance owed</th>
+            <th class="text-left font-medium px-4 py-2">Rule</th>
+            <th class="text-right font-medium px-4 py-2">Deducted</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <% @result.debt_lines.each do |line| %>
+            <tr>
+              <td class="px-4 py-2 text-gray-900"><%= line.account.name %></td>
+              <td class="px-4 py-2 text-gray-500"><%= number_to_currency(line.balance, unit: @result.currency) %></td>
+              <td class="px-4 py-2 text-gray-500"><%= (line.deduction&.rule_key || line.excluded_reason).to_s.humanize %></td>
+              <td class="px-4 py-2 text-right text-gray-900"><%= number_to_currency(line.deducted_amount || 0, unit: @result.currency) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+</div>

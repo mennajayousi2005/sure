@@ -9,7 +9,7 @@ class Zakat::SettingsController < ApplicationController
     @setting.excluded_account_ids = allowed_excluded_ids
 
     if @setting.save
-      redirect_to zakat_path, notice: t(".success")
+      redirect_to zakat_path, notice: "Zakat settings updated."
     else
       render :edit, status: :unprocessable_entity
     end
