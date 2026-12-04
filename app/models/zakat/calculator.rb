@@ -1,16 +1,23 @@
 # Adds up one user's zakatable wealth on a date and applies the Zakat rules.
 # Nothing is stored: the answer is read from account balances on every call,
 # so adding, editing, deleting or importing past entries changes it as soon as
-# the account's balances are rebuilt.
+# the account's balances are rebuilt (docs/zakat.md, section 9).
 class Zakat::Calculator
   AssetLine = Data.define(:account, :balance, :treatment, :zakatable_amount, :excluded_reason)
   DebtLine = Data.define(:account, :balance, :deduction, :deducted_amount, :excluded_reason)
 
+  # How far back daily balances are read to find when the hawl began.
+  MAX_HISTORY_YEARS = 10
+
   attr_reader :user, :as_of
 
-  def initialize(user:, as_of: Date.current)
+  # with_hawl: false skips the daily history and the hawl; used for snapshots
+  # (the monthly breakdown, the amount on a past anniversary) that only need
+  # the wealth on one day.
+  def initialize(user:, as_of: Date.current, with_hawl: true)
     @user = user
     @as_of = as_of
+    @with_hawl = with_hawl
   end
 
   def result
@@ -33,16 +40,9 @@ class Zakat::Calculator
       zakatable_assets = asset_lines.sum { |line| line.zakatable_amount.to_d }
       deductions = debt_lines.sum { |line| line.deducted_amount.to_d }
       net_wealth = [ zakatable_assets - deductions, 0 ].max
-      nisab = nisab_on(as_of)
       rate = Zakat::Rate.new(setting)
-      hawl = Zakat::Hawl.new(
-        wealth_by_date: wealth_by_date(asset_lines, deductions, rate.hawl_days),
-        nisab_on: ->(date) { nisab_on(date)&.amount },
-        method: setting.hawl_method,
-        days: rate.hawl_days,
-        as_of: as_of,
-        start_date: setting.hawl_start_date
-      ).result
+      hawl = build_hawl(asset_lines, deductions, rate) if @with_hawl
+      payment = user.zakat_payments.find_by(due_on: hawl.due_on) if hawl&.due_on
 
       Zakat::Result.new(
         as_of: as_of,
@@ -52,14 +52,42 @@ class Zakat::Calculator
         zakatable_assets: zakatable_assets,
         deductions: deductions,
         net_wealth: net_wealth,
-        nisab: nisab,
+        nisab: nisab_on(as_of),
         rate: rate,
-        hawl: hawl
+        hawl: hawl,
+        setting: setting,
+        due_snapshot: (snapshot_on(hawl.due_on) if hawl&.complete?),
+        payment: payment
       )
     end
 
+    def build_hawl(asset_lines, deductions, rate)
+      gross, net = wealth_by_date(asset_lines, deductions)
+
+      Zakat::Hawl.new(
+        wealth_by_date: net,
+        gross_by_date: gross,
+        nisab_on: ->(date) { nisab_on(date)&.amount },
+        method: setting.hawl_method,
+        days: rate.hawl_days,
+        as_of: as_of,
+        start_date: setting.hawl_start_date
+      ).result
+    end
+
+    # Zakat on an anniversary is owed on the wealth held that day, not today.
+    def snapshot_on(date)
+      return result_without_hawl if date == as_of
+
+      self.class.new(user: user, as_of: date, with_hawl: false).result
+    end
+
+    def result_without_hawl
+      self.class.new(user: user, as_of: as_of, with_hawl: false).result
+    end
+
     # Zakat is an individual duty, so only accounts the user owns or chose to
-    # count in their own finances are included.
+    # count in their own finances are included (decision 11).
     def accounts
       @accounts ||= user.finance_accounts.visible.includes(:accountable, :zakat_account_setting).to_a
     end
@@ -73,10 +101,19 @@ class Zakat::Calculator
       treatment = classifier.treatment_for(account)
       return asset_left_out(account, :needs_review, balance: balance, treatment: treatment) if treatment.needs_review
 
-      amount = convert(balance * treatment.ratio, account)
+      amount = convert(zakatable_share(account, balance, treatment), account)
       return asset_left_out(account, :missing_exchange_rate, balance: balance, treatment: treatment) if amount.nil?
 
       AssetLine.new(account: account, balance: balance, treatment: treatment, zakatable_amount: amount, excluded_reason: nil)
+    end
+
+    # The long-term share applies to the securities only; cash waiting in the
+    # account is money and counts in full (safeguard D7).
+    def zakatable_share(account, balance, treatment)
+      return balance * treatment.ratio unless treatment.securities_only
+
+      cash = cash_balances.fetch(account.id, 0).to_d.clamp(0, [ balance, 0 ].max)
+      cash + (balance - cash) * treatment.ratio
     end
 
     def asset_left_out(account, reason, balance: nil, treatment: nil)
@@ -106,21 +143,23 @@ class Zakat::Calculator
       @nisab_by_date.fetch(date) { @nisab_by_date[date] = nisab.at(date, currency) }
     end
 
-    # Net zakatable wealth on each day of the window the hawl needs, built from
-    # stored daily balances. Each account keeps today's treatment and exchange
-    # rate, and today's debt deductions apply to every day (see the assumptions
-    # in docs/zakat.md).
-    def wealth_by_date(asset_lines, deductions, hawl_days)
-      window_start = as_of - hawl_days - 31
+    # Zakatable assets (gross) and net zakatable wealth on each day since the
+    # earliest stored balance, built from Sure's daily balances. Each account
+    # keeps today's treatment and exchange rate, and today's debt deductions
+    # apply to every day (see the assumptions in docs/zakat.md).
+    def wealth_by_date(asset_lines, deductions)
       factors = asset_lines.filter_map do |line|
         next if line.excluded_reason || line.treatment.nil?
 
         factor = convert(line.treatment.ratio, line.account)
         [ line.account.id, factor ] if factor
       end.to_h
-      return {} if factors.empty?
+      return [ {}, {} ] if factors.empty?
 
-      latest = latest_balances_on(window_start - 1, factors.keys)
+      window_start = history_start(factors.keys)
+      return [ {}, {} ] if window_start.nil?
+
+      latest = {}
       daily = Balance.joins(:account)
         .where(account_id: factors.keys, date: window_start..as_of)
         .where("balances.currency = accounts.currency")
@@ -128,27 +167,42 @@ class Zakat::Calculator
         .pluck(:account_id, :date, :end_balance)
         .group_by(&:second)
 
-      (window_start..as_of).each_with_object({}) do |date, series|
+      gross = {}
+      net = {}
+      (window_start..as_of).each do |date|
         daily.fetch(date, []).each { |account_id, _, balance| latest[account_id] = balance }
         next if latest.empty?
 
         total = latest.sum { |account_id, balance| balance * factors[account_id] }
-        series[date] = total - deductions
+        gross[date] = total
+        net[date] = total - deductions
       end
+      [ gross, net ]
+    end
+
+    def history_start(account_ids)
+      earliest = Balance.where(account_id: account_ids, date: ..as_of).minimum(:date)
+      return if earliest.nil?
+
+      [ [ earliest, setting.hawl_start_date ].compact.min, as_of - MAX_HISTORY_YEARS.years ].max
     end
 
     def balances
-      @balances ||= latest_balances_on(as_of, accounts.map(&:id))
+      @balances ||= latest_balances_on(as_of, accounts.map(&:id), :end_balance)
+    end
+
+    def cash_balances
+      @cash_balances ||= latest_balances_on(as_of, accounts.map(&:id), :end_cash_balance)
     end
 
     # The latest stored balance on or before a date for each account, read in one query.
-    def latest_balances_on(date, account_ids)
+    def latest_balances_on(date, account_ids, column)
       Balance.joins(:account)
         .where(account_id: account_ids, date: ..date)
         .where("balances.currency = accounts.currency")
-        .select("DISTINCT ON (balances.account_id) balances.account_id, balances.end_balance")
+        .select("DISTINCT ON (balances.account_id) balances.account_id, balances.#{column} AS amount")
         .order("balances.account_id, balances.date DESC")
-        .to_h { |balance| [ balance.account_id, balance.end_balance ] }
+        .to_h { |balance| [ balance.account_id, balance.amount ] }
     end
 
     # Never converts at 1:1: an amount without a rate for the date is left out

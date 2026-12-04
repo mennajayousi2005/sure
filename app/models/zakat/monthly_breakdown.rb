@@ -1,7 +1,14 @@
+# The last twelve months, one snapshot per month end (decision 12). Each month
+# is calculated on its own from the balances, debts, prices and exchange rates
+# of that day, so editing a past entry changes the months after it.
+#
+# A month's figure answers "what would Zakat be if the year ended on this
+# day"; the months are not added together. The month that holds a hawl
+# anniversary is flagged, because that is the one when Zakat actually falls due.
 class Zakat::MonthlyBreakdown
   MONTHS = 12
 
-  Point = Data.define(:month, :net_wealth, :nisab, :met_nisab, :estimated_zakat)
+  Point = Data.define(:month, :net_wealth, :nisab, :met_nisab, :estimated_zakat, :estimated_nisab, :anniversary)
 
   def initialize(calculator)
     @calculator = calculator
@@ -9,6 +16,10 @@ class Zakat::MonthlyBreakdown
 
   def points
     @points ||= month_ends.map { |date| point_for(date) }
+  end
+
+  def currency
+    calculator.currency
   end
 
   private
@@ -22,17 +33,35 @@ class Zakat::MonthlyBreakdown
     end
 
     def point_for(date)
-      sub_result = Zakat::Calculator.new(user: calculator.user, as_of: date).result
-      nisab_amount = sub_result.nisab&.amount
-      met = nisab_amount && sub_result.net_wealth >= nisab_amount
-      estimated = met ? (sub_result.net_wealth * sub_result.rate.percent).round(2) : 0.to_d
+      snapshot = Zakat::Calculator.new(user: calculator.user, as_of: date, with_hawl: false).result
+      nisab_amount = snapshot.nisab&.amount
+      met = nisab_amount.present? && snapshot.net_wealth >= nisab_amount
+      estimated = met ? (snapshot.net_wealth * snapshot.rate.percent).round(2) : 0.to_d
 
       Point.new(
         month: date,
-        net_wealth: sub_result.net_wealth,
+        net_wealth: snapshot.net_wealth,
         nisab: nisab_amount,
-        met_nisab: met || false,
-        estimated_zakat: estimated
+        met_nisab: met,
+        estimated_zakat: estimated,
+        estimated_nisab: snapshot.nisab&.estimated || false,
+        anniversary: anniversaries.find { |day| day.beginning_of_month == date.beginning_of_month }
       )
+    end
+
+    # Hawl anniversaries that fall inside the twelve months shown.
+    def anniversaries
+      @anniversaries ||= begin
+        hawl = calculator.result.hawl
+        start = hawl&.started_on
+        if start
+          days = calculator.result.rate.hawl_days
+          first_month = month_ends.first.beginning_of_month
+          (1..Zakat::Calculator::MAX_HISTORY_YEARS + 1).map { |n| start + n * days }
+            .select { |day| day.between?(first_month, calculator.as_of.end_of_month) }
+        else
+          []
+        end
+      end
     end
 end
