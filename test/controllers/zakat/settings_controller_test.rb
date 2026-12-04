@@ -9,7 +9,7 @@ class Zakat::SettingsControllerTest < ActionDispatch::IntegrationTest
 
   test "excluded_account_ids is filtered to accounts the user can actually see" do
     sign_in @user = users(:family_admin)
-    other_account = accounts(:other_family_account)
+    other_account = families(:empty).accounts.create!(name: "Elsewhere", balance: 2000, currency: "USD", accountable: Depository.new)
 
     patch zakat_settings_path, params: { zakat_setting: { excluded_account_ids: [ other_account.id ] } }
 

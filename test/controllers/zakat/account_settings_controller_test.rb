@@ -23,7 +23,7 @@ class Zakat::AccountSettingsControllerTest < ActionDispatch::IntegrationTest
 
   test "account from another family is completely invisible" do
     sign_in @user = users(:family_admin)
-    other_account = accounts(:other_family_account)
+    other_account = families(:empty).accounts.create!(name: "Elsewhere", balance: 2000, currency: "USD", accountable: Depository.new)
 
     patch zakat_account_setting_path(other_account), params: { zakat_account_setting: { usage: "personal" } }
 
