@@ -33,8 +33,16 @@ class Zakat::Calculator
       zakatable_assets = asset_lines.sum { |line| line.zakatable_amount.to_d }
       deductions = debt_lines.sum { |line| line.deducted_amount.to_d }
       net_wealth = [ zakatable_assets - deductions, 0 ].max
-      nisab = Zakat::Nisab.new(setting, user.family).at(as_of, currency)
+      nisab = nisab_on(as_of)
       rate = Zakat::Rate.new(setting)
+      hawl = Zakat::Hawl.new(
+        wealth_by_date: wealth_by_date(asset_lines, deductions, rate.hawl_days),
+        nisab_on: ->(date) { nisab_on(date)&.amount },
+        method: setting.hawl_method,
+        days: rate.hawl_days,
+        as_of: as_of,
+        start_date: setting.hawl_start_date
+      ).result
 
       Zakat::Result.new(
         as_of: as_of,
@@ -46,7 +54,7 @@ class Zakat::Calculator
         net_wealth: net_wealth,
         nisab: nisab,
         rate: rate,
-        amount_due: amount_due(net_wealth, nisab, rate)
+        hawl: hawl
       )
     end
 
@@ -93,18 +101,50 @@ class Zakat::Calculator
       DebtLine.new(account: account, balance: balance, deduction: deduction, deducted_amount: 0, excluded_reason: reason)
     end
 
-    def amount_due(net_wealth, nisab, rate)
-      return if nisab.nil?
-      return 0.to_d if net_wealth < nisab.amount
-
-      (net_wealth * rate.percent).round(2)
+    def nisab_on(date)
+      @nisab_by_date ||= {}
+      @nisab_by_date.fetch(date) { @nisab_by_date[date] = nisab.at(date, currency) }
     end
 
-    # The latest stored balance on or before the Zakat date for every account,
-    # read in one query.
+    # Net zakatable wealth on each day of the window the hawl needs, built from
+    # stored daily balances. Each account keeps today's treatment and exchange
+    # rate, and today's debt deductions apply to every day (see the assumptions
+    # in docs/zakat.md).
+    def wealth_by_date(asset_lines, deductions, hawl_days)
+      window_start = as_of - hawl_days - 31
+      factors = asset_lines.filter_map do |line|
+        next if line.excluded_reason || line.treatment.nil?
+
+        factor = convert(line.treatment.ratio, line.account)
+        [ line.account.id, factor ] if factor
+      end.to_h
+      return {} if factors.empty?
+
+      latest = latest_balances_on(window_start - 1, factors.keys)
+      daily = Balance.joins(:account)
+        .where(account_id: factors.keys, date: window_start..as_of)
+        .where("balances.currency = accounts.currency")
+        .order(:date)
+        .pluck(:account_id, :date, :end_balance)
+        .group_by(&:second)
+
+      (window_start..as_of).each_with_object({}) do |date, series|
+        daily.fetch(date, []).each { |account_id, _, balance| latest[account_id] = balance }
+        next if latest.empty?
+
+        total = latest.sum { |account_id, balance| balance * factors[account_id] }
+        series[date] = total - deductions
+      end
+    end
+
     def balances
-      @balances ||= Balance.joins(:account)
-        .where(account_id: accounts.map(&:id), date: ..as_of)
+      @balances ||= latest_balances_on(as_of, accounts.map(&:id))
+    end
+
+    # The latest stored balance on or before a date for each account, read in one query.
+    def latest_balances_on(date, account_ids)
+      Balance.joins(:account)
+        .where(account_id: account_ids, date: ..date)
         .where("balances.currency = accounts.currency")
         .select("DISTINCT ON (balances.account_id) balances.account_id, balances.end_balance")
         .order("balances.account_id, balances.date DESC")
@@ -119,6 +159,10 @@ class Zakat::Calculator
       Money.new(amount, account.currency).exchange_to(currency, date: as_of).amount
     rescue Money::ConversionError
       nil
+    end
+
+    def nisab
+      @nisab ||= Zakat::Nisab.new(setting, user.family)
     end
 
     def classifier

@@ -6,6 +6,13 @@ class Zakat::CalculatorTest < ActiveSupport::TestCase
     @cash = accounts(:depository)
     @card = accounts(:credit_card)
     Zakat::Nisab.any_instance.stubs(:at).returns(stub(amount: 25_500.to_d))
+    stub_hawl(:complete)
+  end
+
+  def stub_hawl(state)
+    Zakat::Hawl.any_instance.stubs(:result).returns(
+      Zakat::Hawl::Result.new(state: state, started_on: nil, completes_on: nil, broken_on: nil)
+    )
   end
 
   def calculate_with(balances)
@@ -34,6 +41,22 @@ class Zakat::CalculatorTest < ActiveSupport::TestCase
     assert_equal 3_000, result.deductions
     assert_equal 27_000, result.net_wealth
     assert_equal 675, result.amount_due
+  end
+
+  test "Zakat is due on the full total, including wealth received during the year" do
+    result = calculate_with(@cash.id => 35_000.to_d)
+
+    assert_equal 875, result.amount_due
+  end
+
+  test "shows an estimate but nothing due while the hawl is running" do
+    stub_hawl(:in_progress)
+
+    result = calculate_with(@cash.id => 30_000.to_d)
+
+    assert_nil result.amount_due
+    assert_equal 750, result.projected_amount
+    assert_equal :in_progress, result.status
   end
 
   test "gives no amount when no metal price is known" do
