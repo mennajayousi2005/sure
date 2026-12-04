@@ -49,6 +49,13 @@ module ZakatHelper
     }, " · ")
   end
 
+  # A Gregorian date followed by its Hijri date, filled in by the browser.
+  def zakat_date(date)
+    return "—" if date.nil?
+
+    safe_join([ l(date, format: :long), tag.span(class: "text-secondary", data: { controller: "hijri-date", hijri_date_date_value: date.iso8601 }) ])
+  end
+
   def zakat_percent(ratio)
     number_to_percentage(ratio.to_d * 100, precision: 0)
   end

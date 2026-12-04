@@ -24,7 +24,7 @@
 
     <% case status %>
     <% when :due %>
-      <p class="text-sm text-secondary"><%= t(".due_label", date: l(result.due_on, format: :long)) %></p>
+      <p class="text-sm text-secondary"><%= t(".due_label_html", date: zakat_date(result.due_on)) %></p>
       <p class="text-4xl font-medium text-primary tabular-nums privacy-sensitive" data-testid="zakat-amount"><%= zakat_money(result.amount_due, currency) %></p>
       <p class="text-sm text-secondary"><%= t(".due_explainer", wealth: zakat_money(result.wealth_due, currency), rate: number_to_percentage(result.rate.percent * 100, precision: 3, strip_insignificant_zeros: true), date: l(result.due_on, format: :long)) %></p>
       <%= styled_form_with model: ZakatPayment.new, url: zakat_payments_path, class: "flex flex-wrap items-end gap-3 pt-2" do |form| %>
@@ -34,10 +34,10 @@
         <%= form.submit t(".mark_paid") %>
       <% end %>
     <% when :paid %>
-      <p class="text-sm text-secondary"><%= t(".paid_label", date: l(result.due_on, format: :long), paid_on: l(result.payment.paid_on, format: :long)) %></p>
+      <p class="text-sm text-secondary"><%= t(".paid_label_html", date: zakat_date(result.due_on), paid_on: l(result.payment.paid_on, format: :long)) %></p>
       <p class="text-4xl font-medium text-primary tabular-nums privacy-sensitive" data-testid="zakat-amount"><%= zakat_money(result.payment.amount, result.payment.currency) %></p>
       <p class="text-sm text-secondary">
-        <%= t(".next_due", date: l(hawl.next_due_on, format: :long), days: hawl.days_left(result.as_of)) %>
+        <%= t(".next_due_html", date: zakat_date(hawl.next_due_on), days: hawl.days_left(result.as_of)) %>
         <%= t(".projection", amount: zakat_money(result.projected_amount, currency)) if result.projected_amount&.positive? %>
       </p>
       <%= button_to t(".undo_paid"), zakat_payment_path(result.payment), method: :delete, class: "text-xs text-secondary hover:text-primary underline", form: { data: { turbo_confirm: t(".undo_confirm") } } %>
@@ -47,7 +47,7 @@
       <p class="text-sm text-secondary">
         <% case status %>
         <% when :in_progress %>
-          <%= t(".in_progress", started: l(hawl.started_on, format: :long), date: l(hawl.completes_on, format: :long), days: hawl.days_left(result.as_of)) %>
+          <%= t(".in_progress_html", started: zakat_date(hawl.started_on), date: zakat_date(hawl.completes_on), days: hawl.days_left(result.as_of)) %>
         <% when :insufficient_history %>
           <%= t(".insufficient_history", date: hawl.started_on ? l(hawl.started_on, format: :long) : "—") %>
         <% when :broken %>
@@ -120,7 +120,7 @@
     </ol>
     <% if hawl&.started_on %>
       <p class="text-sm text-secondary">
-        <%= t(".hawl_line", method: t("zakat.hawl_methods.#{@setting.hawl_method}.title"), started: l(hawl.started_on, format: :long)) %>
+        <%= t(".hawl_line_html", method: t("zakat.hawl_methods.#{@setting.hawl_method}.title"), started: zakat_date(hawl.started_on)) %>
         <%= t(".hawl_manual") if @setting.hawl_start_date %>
       </p>
     <% end %>

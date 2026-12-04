@@ -168,17 +168,17 @@ en:
       monthly_breakdown: Monthly breakdown
       settings: Settings
       as_of: As of %{date}
-      due_label: Your holding year ended on %{date}. Zakat due
+      due_label_html: Your holding year ended on %{date}. Zakat due
       due_explainer: "%{rate} of %{wealth}, the net zakatable wealth you held on %{date}."
       paid_on: Paid on
       mark_paid: Mark as paid
-      paid_label: Zakat for the year that ended on %{date} was paid on %{paid_on}.
-      next_due: Next Zakat date is %{date} (in %{days} days).
+      paid_label_html: Zakat for the year that ended on %{date} was paid on %{paid_on}.
+      next_due_html: Next Zakat date is %{date} (in %{days} days).
       projection: If your wealth stays as it is, it would be %{amount}.
       undo_paid: Undo
       undo_confirm: Remove this payment record?
       projected_label: Expected Zakat if your year ended today
-      in_progress: Your holding year started on %{started} and ends on %{date} (in %{days} days). This is an estimate until then.
+      in_progress_html: Your holding year started on %{started} and ends on %{date} (in %{days} days). This is an estimate until then.
       insufficient_history: Your records start on %{date}, so the app cannot confirm a full year yet. If your year started earlier, set its start date in settings.
       broken: Your wealth fell below the requirement on %{date}, so the year restarted.
       below_nisab: Your net zakatable wealth is below the nisab, so no Zakat is due.
@@ -200,7 +200,7 @@ en:
       step_nisab: "Nisab %{nisab} = %{grams} g of %{metal} × %{price} (price of %{date})"
       step_nisab_missing: Nisab unknown — no price yet
       step_rate: Rate
-      hawl_line: "Holding year: %{method}, counted from %{started}."
+      hawl_line_html: "Holding year: %{method}, counted from %{started}."
       hawl_manual: You set this date yourself.
       rules_title: Rules in use
       change: Change
@@ -227,6 +227,8 @@ en:
       estimated_zakat: Estimated Zakat
       below_nisab: Below nisab
       anniversary: Zakat date %{date}
+      set_aside_label: Set aside each month
+      set_aside_html: About %{expected} is expected on %{date} if your wealth stays as it is. Spread over the %{months} months left, that is the amount on the left. An estimate, not a ruling.
       note_independent: Each month is calculated on its own from that day's balances, debts, exchange rates and price, so editing or importing an older entry updates every month after it.
       note_not_additive: The months are not added together. Zakat is paid once a year, on your Zakat date (highlighted).
       note_estimated_price: "* The nisab for this month uses your earliest price, because you had not entered one yet."
