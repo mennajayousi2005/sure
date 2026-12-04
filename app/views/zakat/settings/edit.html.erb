@@ -1,86 +1,168 @@
-<div class="max-w-3xl mx-auto py-8 px-4">
-  <div class="flex items-center justify-between mb-6">
-    <h1 class="text-2xl font-semibold text-primary">Zakat settings</h1>
-    <%= link_to "Back to Zakat", zakat_path, class: "text-sm font-medium text-link" %>
-  </div>
-
-  <%= form_with model: @setting, url: zakat_settings_path, method: :patch, class: "space-y-6 rounded-xl border border-secondary p-6 mb-8" do |f| %>
+<div class="max-w-4xl mx-auto space-y-6 pb-10">
+  <header class="flex flex-wrap items-start justify-between gap-4">
     <div>
-      <%= f.label :nisab_standard, "Nisab standard", class: "block text-sm font-medium text-secondary mb-1" %>
-      <%= f.select :nisab_standard, ZakatSetting.nisab_standards.keys.map { |k| [ k.humanize, k ] }, {}, class: "w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100" %>
+      <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
+      <p class="text-sm text-secondary mt-1"><%= t(".subtitle") %></p>
+    </div>
+    <%= render DS::Link.new(text: t(".back"), href: zakat_path, variant: :outline, icon: "arrow-left") %>
+  </header>
+
+  <%# Metal prices: the nisab cannot be known without one %>
+  <section id="metal-prices" class="bg-container rounded-xl shadow-border-xs p-6 space-y-4">
+    <div>
+      <h2 class="text-base font-medium text-primary"><%= t(".prices_title") %></h2>
+      <p class="text-sm text-secondary mt-1"><%= t(".prices_help", currency: Current.family.primary_currency_code) %></p>
     </div>
 
-    <div>
-      <%= f.label :hawl_method, "Hawl method", class: "block text-sm font-medium text-secondary mb-1" %>
-      <%= f.select :hawl_method, ZakatSetting.hawl_methods.keys.map { |k| [ k.humanize, k ] }, {}, class: "w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100" %>
+    <%= styled_form_with model: ZakatMetalPrice.new, url: zakat_metal_prices_path, class: "grid grid-cols-1 md:grid-cols-4 gap-3 items-end" do |form| %>
+      <%= form.select :metal, ZakatMetalPrice::METALS.map { |m| [ t("zakat.metals.#{m}"), m ] }, { label: t(".metal"), selected: @setting.nisab_standard } %>
+      <%= form.date_field :date, value: Date.current, max: Date.current, label: t(".price_date") %>
+      <%= form.number_field :price_per_gram, step: "0.0001", min: "0", label: t(".price_per_gram", currency: Current.family.primary_currency_code), required: true %>
+      <%= form.hidden_field :currency, value: Current.family.primary_currency_code %>
+      <%= form.submit t(".add_price") %>
+    <% end %>
+
+    <% if @metal_prices.any? %>
+      <table class="w-full text-sm">
+        <thead class="text-xs text-secondary uppercase">
+          <tr>
+            <th class="text-left font-medium py-2"><%= t(".metal") %></th>
+            <th class="text-left font-medium py-2"><%= t(".price_date") %></th>
+            <th class="text-right font-medium py-2"><%= t(".per_gram") %></th>
+            <th class="text-right font-medium py-2"><%= t(".nisab_at_price") %></th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-primary">
+          <% @metal_prices.each do |price| %>
+            <tr>
+              <td class="py-2 text-primary"><%= t("zakat.metals.#{price.metal}") %></td>
+              <td class="py-2 text-secondary"><%= l(price.date, format: :long) %></td>
+              <td class="py-2 text-right tabular-nums"><%= zakat_money(price.price_per_gram, price.currency) %></td>
+              <td class="py-2 text-right tabular-nums text-secondary"><%= zakat_money(price.price_per_gram * Zakat::Nisab::GRAMS.fetch(price.metal), price.currency) %></td>
+              <td class="py-2 text-right">
+                <%= button_to t(".delete"), zakat_metal_price_path(price), method: :delete, class: "text-xs text-secondary hover:text-destructive", form: { data: { turbo_confirm: t(".delete_confirm") } } %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% else %>
+      <%= render DS::Alert.new(message: t(".no_prices"), variant: :warning) %>
+    <% end %>
+  </section>
+
+  <%# Rules %>
+  <%= styled_form_with model: @setting, url: zakat_settings_path, method: :patch, class: "bg-container rounded-xl shadow-border-xs p-6 space-y-5" do |form| %>
+    <h2 class="text-base font-medium text-primary"><%= t(".rules_title") %></h2>
+    <% if @setting.errors.any? %>
+      <%= render DS::Alert.new(message: @setting.errors.full_messages.to_sentence, variant: :error) %>
+    <% end %>
+
+    <% { nisab_standard: ZakatSetting.nisab_standards.keys, hawl_method: ZakatSetting.hawl_methods.keys,
+         year_type: ZakatSetting.year_types.keys, debt_method: ZakatSetting.debt_methods.keys }.each do |name, values| %>
+      <fieldset class="space-y-2">
+        <legend class="text-sm font-medium text-primary"><%= t("zakat.setting_names.#{name}") %></legend>
+        <% values.each do |value| %>
+          <% scope = name.to_s.pluralize %>
+          <label class="flex items-start gap-3 rounded-lg border border-primary p-3 cursor-pointer has-[:checked]:border-[var(--color-gray-900)] has-[:checked]:bg-surface-inset">
+            <%= form.radio_button name, value, class: "mt-1" %>
+            <span>
+              <span class="block text-sm font-medium text-primary"><%= t("zakat.#{scope}.#{value}.title") %></span>
+              <span class="block text-sm text-secondary"><%= t("zakat.#{scope}.#{value}.detail") %></span>
+              <span class="block mt-1"><%= zakat_source_links(ZakatHelper::SETTING_SOURCES.dig(name, value)) %></span>
+            </span>
+          </label>
+        <% end %>
+      </fieldset>
+    <% end %>
+
+    <fieldset class="space-y-2">
+      <legend class="text-sm font-medium text-primary"><%= t("zakat.setting_names.jewelry_zakatable") %></legend>
+      <% [ [ true, "zakatable" ], [ false, "exempt" ] ].each do |value, key| %>
+        <label class="flex items-start gap-3 rounded-lg border border-primary p-3 cursor-pointer has-[:checked]:bg-surface-inset">
+          <%= form.radio_button :jewelry_zakatable, value, class: "mt-1" %>
+          <span>
+            <span class="block text-sm font-medium text-primary"><%= t("zakat.jewelry.#{key}.title") %></span>
+            <span class="block text-sm text-secondary"><%= t("zakat.jewelry.#{key}.detail") %></span>
+            <span class="block mt-1"><%= zakat_source_links(ZakatHelper::SETTING_SOURCES.dig(:jewelry_zakatable, value)) %></span>
+          </span>
+        </label>
+      <% end %>
+    </fieldset>
+
+    <div class="max-w-xs">
+      <%= form.date_field :hawl_start_date, max: Date.current, label: t(".hawl_start_date") %>
+      <p class="text-xs text-secondary mt-1"><%= t(".hawl_start_date_help") %></p>
     </div>
 
-    <div>
-      <%= f.label :year_type, "Year length", class: "block text-sm font-medium text-secondary mb-1" %>
-      <%= f.select :year_type, ZakatSetting.year_types.keys.map { |k| [ k.humanize, k ] }, {}, class: "w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100" %>
-    </div>
-
-    <div>
-      <%= f.label :debt_method, "Debt deduction", class: "block text-sm font-medium text-secondary mb-1" %>
-      <%= f.select :debt_method, ZakatSetting.debt_methods.keys.map { |k| [ k.humanize, k ] }, {}, class: "w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100" %>
-    </div>
-
-    <div>
-      <%= f.label :hawl_start_date, "Hawl start date (optional override)", class: "block text-sm font-medium text-secondary mb-1" %>
-      <%= f.date_field :hawl_start_date, autocomplete: "off", class: "w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100" %>
-    </div>
-
-    <div>
-      <p class="block text-sm font-medium text-secondary mb-2">Exclude accounts from zakat</p>
-      <div class="space-y-2">
-        <% Current.user.finance_accounts.each do |account| %>
-          <label class="flex items-center gap-2 text-sm text-secondary">
-            <%= check_box_tag "zakat_setting[excluded_account_ids][]", account.id, @setting.excluded?(account), id: nil %>
+    <fieldset class="space-y-2">
+      <legend class="text-sm font-medium text-primary"><%= t(".exclude_title") %></legend>
+      <p class="text-xs text-secondary"><%= t(".exclude_help") %></p>
+      <input type="hidden" name="zakat_setting[excluded_account_ids][]" value="">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+        <% @accounts.each do |account| %>
+          <label class="flex items-center gap-2 text-sm text-primary">
+            <%= check_box_tag "zakat_setting[excluded_account_ids][]", account.id, @setting.excluded?(account), id: "exclude_#{account.id}" %>
             <%= account.name %>
           </label>
         <% end %>
       </div>
-    </div>
+    </fieldset>
 
-    <%= f.submit "Save settings", class: "rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700" %>
+    <%= form.submit t(".save") %>
   <% end %>
 
-  <div class="rounded-xl border border-secondary overflow-hidden">
-    <h2 class="text-sm font-semibold text-primary px-4 py-3 border-b border-secondary">Account classification</h2>
-    <table class="min-w-full text-sm">
-      <thead class="bg-surface-inset text-subdued">
-        <tr>
-          <th class="text-left font-medium px-4 py-2">Account</th>
-          <th class="text-left font-medium px-4 py-2">Usage</th>
-          <th class="text-left font-medium px-4 py-2">Annual due (debts only)</th>
-          <th class="px-4 py-2"></th>
-        </tr>
-      </thead>
-      <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
-        <% Current.user.finance_accounts.writable_by(Current.user).each do |account| %>
-          <tr>
-            <td class="px-4 py-2 text-primary"><%= account.name %></td>
-            <%= form_tag zakat_account_setting_path(account), method: :patch, class: "contents" do %>
-              <td class="px-4 py-2">
-                <%= select_tag "zakat_account_setting[usage]",
-                      options_for_select(ZakatAccountSetting::USAGES.map { |u| [ u.humanize, u ] }, account.zakat_account_setting&.usage),
-                      include_blank: "Not classified", class: "rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 text-sm" %>
-              </td>
-              <td class="px-4 py-2">
-                <% if account.liability? %>
-                  <%= number_field_tag "zakat_account_setting[annual_due_amount]", account.zakat_account_setting&.annual_due_amount,
-                        step: "0.01", autocomplete: "off", class: "w-32 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 text-sm" %>
-                <% else %>
-                  <span class="text-subdued">—</span>
-                <% end %>
-              </td>
-              <td class="px-4 py-2 text-right">
-                <%= submit_tag "Save", class: "text-sm font-medium text-link bg-transparent cursor-pointer" %>
-              </td>
+  <%# Accounts %>
+  <section id="accounts" class="bg-container rounded-xl shadow-border-xs overflow-hidden">
+    <div class="px-6 pt-5 pb-3">
+      <h2 class="text-base font-medium text-primary"><%= t(".accounts_title") %></h2>
+      <p class="text-sm text-secondary mt-1"><%= t(".accounts_help") %></p>
+    </div>
+    <div class="divide-y divide-primary">
+      <% @accounts.each do |account| %>
+        <% account_setting = account.zakat_account_setting %>
+        <% current = @classifier.treatment_for(account) %>
+        <div class="px-6 py-4 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="text-sm font-medium text-primary"><%= account.name %></p>
+              <p class="text-xs text-secondary">
+                <%= account.accountable.class.respond_to?(:display_name) ? account.accountable.class.display_name : account.accountable_type %>
+                · <%= t(".now") %>: <%= zakat_rule_title(current.rule_key) %>
+                <% if current.default_applied %> (<%= t("zakat.line.default") %>)<% end %>
+              </p>
+            </div>
+          </div>
+          <% if @writable_ids.include?(account.id) %>
+            <%= form_with url: zakat_account_setting_path(account), method: :patch, scope: :zakat_account_setting, class: "flex flex-wrap items-end gap-3" do |f| %>
+              <% unless account.liability? %>
+                <label class="text-xs text-secondary space-y-1">
+                  <span class="block"><%= t(".usage") %></span>
+                  <%= f.select :usage,
+                        options_for_select(ZakatAccountSetting::USAGES.map { |u| [ t("zakat.usages.#{u}"), u ] }, account_setting&.usage),
+                        { include_blank: t(".usage_default") },
+                        class: "text-sm border border-primary rounded-lg px-3 py-1.5 bg-container text-primary" %>
+                </label>
+                <label class="text-xs text-secondary space-y-1">
+                  <span class="block"><%= t(".percent") %></span>
+                  <%= f.number_field :zakatable_percent, value: account_setting&.zakatable_percent, step: "0.01", min: 0, max: 100,
+                        placeholder: "—", class: "w-28 text-sm border border-primary rounded-lg px-3 py-1.5 bg-container text-primary" %>
+                </label>
+              <% else %>
+                <label class="text-xs text-secondary space-y-1">
+                  <span class="block"><%= t(".annual_due", currency: account.currency) %></span>
+                  <%= f.number_field :annual_due_amount, value: account_setting&.annual_due_amount, step: "0.01", min: 0,
+                        placeholder: "—", class: "w-36 text-sm border border-primary rounded-lg px-3 py-1.5 bg-container text-primary" %>
+                </label>
+              <% end %>
+              <%= f.submit t(".save_account"), class: "text-sm font-medium text-link cursor-pointer bg-transparent py-1.5" %>
             <% end %>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
-  </div>
+          <% else %>
+            <p class="text-xs text-secondary"><%= t(".read_only") %></p>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  </section>
 </div>

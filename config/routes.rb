@@ -752,7 +752,6 @@ Rails.application.routes.draw do
       delete :unlink
       delete :clear_filter
     end
-  
 
     collection do
       post :sync_all
@@ -763,11 +762,13 @@ Rails.application.routes.draw do
     resource :sharing, only: [ :show, :update ], controller: "account_sharings"
   end
 
-    resource :zakat, only: :show, controller: "zakat"
-    get "zakat/monthly_breakdown", to: "zakat#monthly_breakdown", as: :zakat_monthly_breakdown
+  resource :zakat, only: :show, controller: "zakat"
+  get "zakat/monthly_breakdown", to: "zakat#monthly_breakdown", as: :zakat_monthly_breakdown
   namespace :zakat do
     resource :settings, only: [ :edit, :update ]
     resources :account_settings, only: :update
+    resources :metal_prices, only: [ :create, :destroy ]
+    resources :payments, only: [ :create, :destroy ]
   end
 
   resources :account_statements, only: %i[index show create update destroy] do

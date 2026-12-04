@@ -1,33 +1,58 @@
-<div class="max-w-3xl mx-auto py-8 px-4">
-  <div class="flex items-center justify-between mb-6">
-    <h1 class="text-2xl font-semibold text-primary">Monthly breakdown</h1>
-    <%= link_to "Back to Zakat", zakat_path, class: "text-sm font-medium text-link" %>
-  </div>
+<% currency = @breakdown.currency %>
+<div class="max-w-4xl mx-auto space-y-6 pb-10">
+  <header class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
+      <p class="text-sm text-secondary mt-1"><%= t(".subtitle") %></p>
+    </div>
+    <%= render DS::Link.new(text: t(".back"), href: zakat_path, variant: :outline, icon: "arrow-left") %>
+  </header>
 
-  <p class="text-sm text-subdued mb-4">
-    Estimate only: each month is calculated independently of the others, not tied to a single hawl completion.
-  </p>
-
-  <div class="rounded-xl border border-secondary overflow-hidden">
-    <table class="min-w-full text-sm">
-      <thead class="bg-surface-inset text-subdued">
+  <% max = @points.map(&:net_wealth).max.to_d %>
+  <section class="bg-container rounded-xl shadow-border-xs overflow-hidden">
+    <table class="w-full text-sm">
+      <thead class="text-xs text-secondary uppercase bg-surface-inset">
         <tr>
-          <th class="text-left font-medium px-4 py-2">Month</th>
-          <th class="text-right font-medium px-4 py-2">Net wealth</th>
-          <th class="text-center font-medium px-4 py-2">Met nisab</th>
-          <th class="text-right font-medium px-4 py-2">Estimated zakat</th>
+          <th class="text-left font-medium px-4 py-2"><%= t(".month") %></th>
+          <th class="text-left font-medium px-4 py-2 w-1/3"><%= t(".net_wealth") %></th>
+          <th class="text-right font-medium px-4 py-2"><%= t(".nisab") %></th>
+          <th class="text-right font-medium px-4 py-2"><%= t(".estimated_zakat") %></th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+      <tbody class="divide-y divide-primary">
         <% @points.each do |point| %>
-          <tr>
-            <td class="px-4 py-2 text-primary"><%= point.month.strftime("%b %Y") %></td>
-            <td class="px-4 py-2 text-right text-primary"><%= number_to_currency(point.net_wealth) %></td>
-            <td class="px-4 py-2 text-center"><%= point.met_nisab ? "✓" : "—" %></td>
-            <td class="px-4 py-2 text-right text-primary"><%= number_to_currency(point.estimated_zakat) %></td>
+          <tr class="<%= "bg-surface-inset" if point.anniversary %>" data-testid="zakat-month">
+            <td class="px-4 py-3 text-primary">
+              <%= l(point.month, format: "%b %Y") %>
+              <% if point.anniversary %>
+                <span class="block text-xs text-warning"><%= t(".anniversary", date: l(point.anniversary, format: :long)) %></span>
+              <% end %>
+            </td>
+            <td class="px-4 py-3">
+              <div class="flex items-center gap-2">
+                <div class="h-2 rounded-full bg-surface-inset grow overflow-hidden">
+                  <div class="h-2 rounded-full <%= point.met_nisab ? "bg-success" : "bg-gray-400" %>" style="width: <%= max.positive? ? (point.net_wealth / max * 100).round : 0 %>%"></div>
+                </div>
+                <span class="tabular-nums text-primary privacy-sensitive w-28 text-right"><%= zakat_money(point.net_wealth, currency) %></span>
+              </div>
+            </td>
+            <td class="px-4 py-3 text-right tabular-nums text-secondary">
+              <%= zakat_money(point.nisab, currency) %><%= "*" if point.estimated_nisab %>
+            </td>
+            <td class="px-4 py-3 text-right tabular-nums text-primary privacy-sensitive">
+              <%= point.met_nisab ? zakat_money(point.estimated_zakat, currency) : t(".below_nisab") %>
+            </td>
           </tr>
         <% end %>
       </tbody>
     </table>
+  </section>
+
+  <div class="text-xs text-secondary space-y-1">
+    <p><%= t(".note_independent") %></p>
+    <p><%= t(".note_not_additive") %></p>
+    <% if @points.any?(&:estimated_nisab) %>
+      <p><%= t(".note_estimated_price") %></p>
+    <% end %>
   </div>
 </div>

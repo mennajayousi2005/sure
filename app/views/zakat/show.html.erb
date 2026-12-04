@@ -1,113 +1,189 @@
-<div class="max-w-3xl mx-auto py-8 px-4">
-  <div class="flex items-center justify-between mb-6">
-    <h1 class="text-2xl font-semibold text-primary">Zakat</h1>
-    <div class="flex items-center gap-4">
-      <%= link_to "Monthly breakdown", zakat_monthly_breakdown_path, class: "text-sm font-medium text-link" %>
-      <%= link_to "Settings", edit_zakat_settings_path, class: "text-sm font-medium text-link" %>
+<% result = @result %>
+<% currency = result.currency %>
+<% status = result.status %>
+<% hawl = result.hawl %>
+
+<div class="max-w-4xl mx-auto space-y-6 pb-10">
+  <header class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
+      <p class="text-sm text-secondary mt-1"><%= t(".subtitle") %></p>
     </div>
-  </div>
+    <div class="flex items-center gap-2">
+      <%= render DS::Link.new(text: t(".monthly_breakdown"), href: zakat_monthly_breakdown_path, variant: :outline, icon: "calendar") %>
+      <%= render DS::Link.new(text: t(".settings"), href: edit_zakat_settings_path, variant: :outline, icon: "settings") %>
+    </div>
+  </header>
 
-  <% status_badges = {
-       missing_metal_price: [ "Missing metal price", "bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200" ],
-       below_nisab:          [ "Below nisab", "bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200" ],
-       insufficient_history: [ "Not enough history yet", "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300" ],
-       in_progress:          [ "Hawl in progress (estimate)", "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300" ],
-       broken:               [ "Hawl reset", "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300" ],
-       due:                  [ "Zakat due", "bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300" ]
-     } %>
-  <% label, badge_classes = status_badges.fetch(@result.status, [ @result.status.to_s.humanize, "bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200" ]) %>
+  <%# Status and amount %>
+  <section class="bg-container rounded-xl shadow-border-xs p-6 space-y-4" data-testid="zakat-summary">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <%= zakat_status_pill(status) %>
+      <span class="text-xs text-secondary"><%= t(".as_of", date: l(result.as_of, format: :long)) %></span>
+    </div>
 
-  <div class="rounded-xl border border-secondary p-6 mb-6">
-    <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium <%= badge_classes %> mb-4">
-      <%= label %>
-    </span>
+    <% case status %>
+    <% when :due %>
+      <p class="text-sm text-secondary"><%= t(".due_label", date: l(result.due_on, format: :long)) %></p>
+      <p class="text-4xl font-medium text-primary tabular-nums privacy-sensitive" data-testid="zakat-amount"><%= zakat_money(result.amount_due, currency) %></p>
+      <p class="text-sm text-secondary"><%= t(".due_explainer", wealth: zakat_money(result.wealth_due, currency), rate: number_to_percentage(result.rate.percent * 100, precision: 3, strip_insignificant_zeros: true), date: l(result.due_on, format: :long)) %></p>
+      <%= styled_form_with model: ZakatPayment.new, url: zakat_payments_path, class: "flex flex-wrap items-end gap-3 pt-2" do |form| %>
+        <%= form.hidden_field :due_on, value: result.due_on %>
+        <%= form.hidden_field :amount, value: result.amount_due %>
+        <div class="w-44"><%= form.date_field :paid_on, value: Date.current, max: Date.current, label: t(".paid_on") %></div>
+        <%= form.submit t(".mark_paid") %>
+      <% end %>
+    <% when :paid %>
+      <p class="text-sm text-secondary"><%= t(".paid_label", date: l(result.due_on, format: :long), paid_on: l(result.payment.paid_on, format: :long)) %></p>
+      <p class="text-4xl font-medium text-primary tabular-nums privacy-sensitive" data-testid="zakat-amount"><%= zakat_money(result.payment.amount, result.payment.currency) %></p>
+      <p class="text-sm text-secondary">
+        <%= t(".next_due", date: l(hawl.next_due_on, format: :long), days: hawl.days_left(result.as_of)) %>
+        <%= t(".projection", amount: zakat_money(result.projected_amount, currency)) if result.projected_amount&.positive? %>
+      </p>
+      <%= button_to t(".undo_paid"), zakat_payment_path(result.payment), method: :delete, class: "text-xs text-secondary hover:text-primary underline", form: { data: { turbo_confirm: t(".undo_confirm") } } %>
+    <% else %>
+      <p class="text-sm text-secondary"><%= t(".projected_label") %></p>
+      <p class="text-4xl font-medium text-primary tabular-nums privacy-sensitive" data-testid="zakat-amount"><%= zakat_money(result.projected_amount, currency) %></p>
+      <p class="text-sm text-secondary">
+        <% case status %>
+        <% when :in_progress %>
+          <%= t(".in_progress", started: l(hawl.started_on, format: :long), date: l(hawl.completes_on, format: :long), days: hawl.days_left(result.as_of)) %>
+        <% when :insufficient_history %>
+          <%= t(".insufficient_history", date: hawl.started_on ? l(hawl.started_on, format: :long) : "—") %>
+        <% when :broken %>
+          <%= t(".broken", date: l(hawl.broken_on, format: :long)) %>
+        <% when :below_nisab %>
+          <%= t(".below_nisab") %>
+        <% when :missing_metal_price %>
+          <%= t(".missing_metal_price", metal: t("zakat.metals.#{@setting.nisab_standard}")) %>
+          <%= link_to t(".add_price"), edit_zakat_settings_path(anchor: "metal-prices"), class: "text-link font-medium" %>
+        <% end %>
+      </p>
+    <% end %>
+  </section>
 
-    <dl class="grid grid-cols-2 gap-4 text-sm">
-      <div>
-        <dt class="text-subdued">Net zakatable wealth</dt>
-        <dd class="text-lg font-semibold text-primary"><%= number_to_currency(@result.net_wealth, unit: @result.currency) %></dd>
-      </div>
-      <div>
-        <dt class="text-subdued">Nisab threshold</dt>
-        <dd class="text-lg font-semibold text-primary">
-          <%= @result.nisab ? number_to_currency(@result.nisab.amount, unit: @result.currency) : "Not set (metal price needed)" %>
-        </dd>
-      </div>
-      <div>
-        <dt class="text-subdued">Hawl</dt>
-        <dd class="text-primary"><%= @result.hawl.state.to_s.humanize %></dd>
-      </div>
-      <div>
-        <dt class="text-subdued"><%= @result.status == :due ? "Zakat due now" : "Estimated if due" %></dt>
-        <dd class="text-lg font-semibold text-primary">
-          <% if @result.projected_amount %>
-            <%= number_to_currency(@result.projected_amount, unit: @result.currency) %>
-          <% else %>
-            —
-          <% end %>
-        </dd>
-      </div>
-    </dl>
-  </div>
-
-  <% if @result.warnings.any? %>
-    <div class="rounded-xl border border-yellow-200 dark:border-yellow-800 bg-yellow-50 dark:bg-yellow-900/20 p-4 mb-6">
-      <h2 class="text-sm font-semibold text-yellow-800 dark:text-yellow-300 mb-2">Needs your attention</h2>
-      <ul class="text-sm text-yellow-800 dark:text-yellow-300 space-y-1">
-        <% @result.warnings.each do |reason, accounts| %>
-          <li><strong><%= reason.to_s.humanize %>:</strong> <%= accounts.map(&:name).to_sentence %></li>
+  <% if result.warnings.any? %>
+    <%= render DS::Alert.new(title: t(".attention_title"), variant: :warning) do %>
+      <ul class="text-sm space-y-1 mt-1">
+        <% result.warnings.each do |reason, accounts| %>
+          <li><strong><%= t("zakat.left_out.#{reason}") %>:</strong> <%= accounts.map(&:name).to_sentence %></li>
         <% end %>
       </ul>
-    </div>
+      <p class="text-sm mt-2"><%= link_to t(".classify_accounts"), edit_zakat_settings_path(anchor: "accounts"), class: "font-medium underline" %></p>
+    <% end %>
   <% end %>
 
-  <div class="rounded-xl border border-secondary overflow-hidden mb-6">
-    <h2 class="text-sm font-semibold text-primary px-4 py-3 border-b border-secondary">Assets</h2>
-    <table class="min-w-full text-sm">
-      <thead class="bg-surface-inset text-subdued">
-        <tr>
-          <th class="text-left font-medium px-4 py-2">Account</th>
-          <th class="text-left font-medium px-4 py-2">Balance</th>
-          <th class="text-left font-medium px-4 py-2">Rule</th>
-          <th class="text-right font-medium px-4 py-2">Zakatable</th>
-        </tr>
-      </thead>
-      <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
-        <% @result.asset_lines.each do |line| %>
-          <tr>
-            <td class="px-4 py-2 text-primary"><%= line.account.name %></td>
-            <td class="px-4 py-2 text-subdued"><%= number_to_currency(line.balance, unit: @result.currency) %></td>
-            <td class="px-4 py-2 text-subdued"><%= (line.treatment&.rule_key || line.excluded_reason).to_s.humanize %></td>
-            <td class="px-4 py-2 text-right text-primary"><%= number_to_currency(line.zakatable_amount || 0, unit: @result.currency) %></td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
-  </div>
+  <% if result.estimated_nisab? %>
+    <%= render DS::Alert.new(message: t(".stale_price", date: l(result.nisab.price_date, format: :long), days: Zakat::Nisab::STALE_AFTER_DAYS), variant: :info) %>
+  <% end %>
 
-  <% if @result.debt_lines.any? %>
-    <div class="rounded-xl border border-secondary overflow-hidden">
-      <h2 class="text-sm font-semibold text-primary px-4 py-3 border-b border-secondary">Debts deducted</h2>
-      <table class="min-w-full text-sm">
-        <thead class="bg-surface-inset text-subdued">
-          <tr>
-            <th class="text-left font-medium px-4 py-2">Account</th>
-            <th class="text-left font-medium px-4 py-2">Balance owed</th>
-            <th class="text-left font-medium px-4 py-2">Rule</th>
-            <th class="text-right font-medium px-4 py-2">Deducted</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
-          <% @result.debt_lines.each do |line| %>
-            <tr>
-              <td class="px-4 py-2 text-primary"><%= line.account.name %></td>
-              <td class="px-4 py-2 text-subdued"><%= number_to_currency(line.balance, unit: @result.currency) %></td>
-              <td class="px-4 py-2 text-subdued"><%= (line.deduction&.rule_key || line.excluded_reason).to_s.humanize %></td>
-              <td class="px-4 py-2 text-right text-primary"><%= number_to_currency(line.deducted_amount || 0, unit: @result.currency) %></td>
-            </tr>
+  <%# How it was calculated %>
+  <section class="bg-container rounded-xl shadow-border-xs p-6 space-y-4">
+    <h2 class="text-base font-medium text-primary"><%= t(".how_title") %></h2>
+    <ol class="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
+      <li class="bg-surface-inset rounded-lg p-3">
+        <p class="text-xs text-secondary"><%= t(".step_assets") %></p>
+        <p class="text-lg font-medium text-primary tabular-nums privacy-sensitive"><%= zakat_money(result.zakatable_assets, currency) %></p>
+        <p class="text-xs text-secondary"><%= t(".step_assets_hint", count: result.counted_lines.size) %></p>
+      </li>
+      <li class="bg-surface-inset rounded-lg p-3">
+        <p class="text-xs text-secondary"><%= t(".step_debts") %></p>
+        <p class="text-lg font-medium text-primary tabular-nums privacy-sensitive">− <%= zakat_money(result.deductions, currency) %></p>
+        <p class="text-xs text-secondary"><%= t("zakat.debt_methods.#{@setting.debt_method}.title") %></p>
+      </li>
+      <li class="bg-surface-inset rounded-lg p-3">
+        <p class="text-xs text-secondary"><%= t(".step_net") %></p>
+        <p class="text-lg font-medium text-primary tabular-nums privacy-sensitive">= <%= zakat_money(result.net_wealth, currency) %></p>
+        <p class="text-xs text-secondary">
+          <% if result.nisab %>
+            <%= t(".step_nisab", nisab: zakat_money(result.nisab.amount, currency), grams: result.nisab.grams, metal: t("zakat.metals.#{result.nisab.metal}"), price: zakat_money(result.nisab.price.price_per_gram, currency), date: l(result.nisab.price_date, format: :short)) %>
+          <% else %>
+            <%= t(".step_nisab_missing") %>
           <% end %>
-        </tbody>
-      </table>
+        </p>
+      </li>
+      <li class="bg-surface-inset rounded-lg p-3">
+        <p class="text-xs text-secondary"><%= t(".step_rate") %></p>
+        <p class="text-lg font-medium text-primary tabular-nums">× <%= number_to_percentage(result.rate.percent * 100, precision: 3, strip_insignificant_zeros: true) %></p>
+        <p class="text-xs text-secondary"><%= t("zakat.year_types.#{@setting.year_type}.title") %></p>
+      </li>
+    </ol>
+    <% if hawl&.started_on %>
+      <p class="text-sm text-secondary">
+        <%= t(".hawl_line", method: t("zakat.hawl_methods.#{@setting.hawl_method}.title"), started: l(hawl.started_on, format: :long)) %>
+        <%= t(".hawl_manual") if @setting.hawl_start_date %>
+      </p>
+    <% end %>
+  </section>
+
+  <%# Rules in use %>
+  <section class="bg-container rounded-xl shadow-border-xs p-6">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="text-base font-medium text-primary"><%= t(".rules_title") %></h2>
+      <%= link_to t(".change"), edit_zakat_settings_path, class: "text-sm text-link font-medium" %>
     </div>
+    <dl class="divide-y divide-primary text-sm">
+      <% [
+           [ :nisab_standard, @setting.nisab_standard, "zakat.nisab_standards.#{@setting.nisab_standard}" ],
+           [ :hawl_method, @setting.hawl_method, "zakat.hawl_methods.#{@setting.hawl_method}" ],
+           [ :year_type, @setting.year_type, "zakat.year_types.#{@setting.year_type}" ],
+           [ :debt_method, @setting.debt_method, "zakat.debt_methods.#{@setting.debt_method}" ],
+           [ :jewelry_zakatable, @setting.jewelry_zakatable?, "zakat.jewelry.#{@setting.jewelry_zakatable? ? 'zakatable' : 'exempt'}" ]
+         ].each do |name, value, key| %>
+        <div class="py-3 grid grid-cols-1 md:grid-cols-3 gap-1">
+          <dt class="text-secondary"><%= t("zakat.setting_names.#{name}") %></dt>
+          <dd class="md:col-span-2">
+            <p class="text-primary font-medium"><%= t("#{key}.title") %></p>
+            <p class="text-secondary"><%= t("#{key}.detail") %></p>
+            <p class="mt-1"><%= zakat_source_links(ZakatHelper::SETTING_SOURCES.dig(name, value)) %></p>
+          </dd>
+        </div>
+      <% end %>
+    </dl>
+  </section>
+
+  <%# Assets %>
+  <section class="bg-container rounded-xl shadow-border-xs overflow-hidden">
+    <div class="px-6 pt-5 pb-3 flex items-center justify-between">
+      <h2 class="text-base font-medium text-primary"><%= t(".assets_title") %></h2>
+      <% if result.defaulted_lines.any? %>
+        <span class="text-xs text-secondary"><%= t(".defaults_hint") %></span>
+      <% end %>
+    </div>
+    <% if result.asset_lines.empty? %>
+      <p class="px-6 pb-6 text-sm text-secondary"><%= t(".no_assets") %></p>
+    <% else %>
+      <div class="divide-y divide-primary">
+        <% result.asset_lines.each do |line| %>
+          <%= render "zakat/line", line: line, currency: currency, amount: line.zakatable_amount, rule_key: line.treatment&.rule_key,
+                     source_keys: line.treatment&.source_keys, share: (line.treatment.ratio if line.treatment && !line.excluded_reason),
+                     default_applied: line.treatment&.default_applied %>
+        <% end %>
+      </div>
+    <% end %>
+  </section>
+
+  <%# Debts %>
+  <% if result.debt_lines.any? %>
+    <section class="bg-container rounded-xl shadow-border-xs overflow-hidden">
+      <div class="px-6 pt-5 pb-3">
+        <h2 class="text-base font-medium text-primary"><%= t(".debts_title") %></h2>
+      </div>
+      <div class="divide-y divide-primary">
+        <% result.debt_lines.each do |line| %>
+          <%= render "zakat/line", line: line, currency: currency, amount: line.deducted_amount, rule_key: line.deduction&.rule_key,
+                     source_keys: (ZakatHelper::SETTING_SOURCES.dig(:debt_method, @setting.debt_method) if line.deduction),
+                     share: nil, default_applied: false, debt: true %>
+        <% end %>
+      </div>
+    </section>
+  <% end %>
+
+  <%= render DS::Disclosure.new(title: t(".limits_title"), variant: :card) do %>
+    <ul class="list-disc pl-5 text-sm text-secondary space-y-1 px-4 pb-4">
+      <% t(".limits").each do |limit| %>
+        <li><%= limit %></li>
+      <% end %>
+    </ul>
   <% end %>
 </div>

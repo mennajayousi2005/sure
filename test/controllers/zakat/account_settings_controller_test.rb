@@ -7,7 +7,7 @@ class Zakat::AccountSettingsControllerTest < ActionDispatch::IntegrationTest
 
     patch zakat_account_setting_path(account), params: { zakat_account_setting: { usage: "personal" } }
 
-    assert_redirected_to zakat_path
+    assert_redirected_to edit_zakat_settings_path(anchor: "accounts")
     assert_equal "personal", account.reload.zakat_account_setting.usage
   end
 

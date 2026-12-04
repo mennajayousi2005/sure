@@ -1,0 +1,275 @@
+---
+en:
+  zakat:
+    statuses:
+      due: Zakat due
+      paid: Paid for this year
+      in_progress: Year in progress
+      insufficient_history: Not enough history
+      broken: Year restarted
+      below_nisab: Below nisab
+      missing_metal_price: Price needed
+      snapshot: Snapshot
+    metals:
+      gold: Gold
+      silver: Silver
+    setting_names:
+      nisab_standard: Nisab
+      hawl_method: Holding year (hawl)
+      year_type: Year length and rate
+      debt_method: Debts
+      jewelry_zakatable: Personal jewelry
+    nisab_standards:
+      gold:
+        title: Gold — 85 g
+        detail: Nisab is the value of 85 g of gold (20 dinars of 4.25 g). Fewer people reach it, so less Zakat falls due. Adopted by the Jordanian Iftaa' Department and al-Qaradawi for paper money.
+      silver:
+        title: Silver — 595 g
+        detail: Nisab is the value of 595 g of silver (200 dirhams of 2.975 g). It is far lower, so Zakat reaches more people; many Hanafi and contemporary scholars prefer it for cash because it is better for the poor.
+    hawl_methods:
+      hanafi:
+        title: Hanafi — nisab at the start and end of the year
+        detail: Wealth must reach nisab when the year starts and when it ends. Dipping below it in between does not matter; losing all of it restarts the year. Money received during the year joins the same year.
+      majority:
+        title: Majority (Shafi'i, Maliki, Hanbali) — nisab every day
+        detail: Wealth must stay at or above nisab on every day of the year. The first day below nisab restarts the year from the next day it is reached again.
+    year_types:
+      lunar:
+        title: Lunar year (354 days) at 2.5%
+        detail: The hawl is a lunar (Hijri) year, which is the basis in the sources. The app counts 354 days.
+      solar:
+        title: Solar year (365 days) at 2.577%
+        detail: For people who keep accounts on the Gregorian calendar. The rate is raised to 2.577% so that the longer year does not lower what is paid (AAOIFI Standard 35).
+    debt_methods:
+      due_within_year:
+        title: Deduct debts due in the next 12 months
+        detail: Credit card balances, 12 loan payments, or the yearly amount you enter for a debt are taken off. A contemporary approach (AAOIFI 35) based on settling debts before Zakat.
+      full_balance:
+        title: Deduct the full balance of every debt
+        detail: Everything you owe is taken off, as in the Hanafi view that debt owed to people prevents Zakat on that amount.
+      no_deduction:
+        title: Do not deduct debts
+        detail: The Shafi'i view that debts do not reduce Zakat. Debts are listed but nothing is taken off.
+    jewelry:
+      zakatable:
+        title: Zakat is due on personal jewelry (Hanafi)
+        detail: Gold and silver jewelry you wear counts like any gold or silver.
+      exempt:
+        title: Personal jewelry is exempt (majority)
+        detail: Permissible jewelry worn in normal use is not zakatable. Gold or silver kept as savings still counts.
+    usages:
+      trading: Shares or funds held to sell (100%)
+      long_term: Shares held long term (enter the zakatable %)
+      retirement_excluded: Retirement — cannot withdraw (excluded)
+      retirement_included: Retirement — can withdraw (enter % after penalty and tax)
+      crypto: Crypto held as money or to trade (100%)
+      personal: Personal use — home, car (excluded)
+      rental: Rented out — the property itself (excluded)
+      trade: Property or vehicle held to sell (100%)
+      gold_savings: Gold kept as savings (100%)
+      silver_savings: Silver kept as savings (100%)
+      gold_jewelry: Gold jewelry worn (per jewelry setting)
+      silver_jewelry: Silver jewelry worn (per jewelry setting)
+      trade_goods: Business stock for sale (100%)
+      personal_item: Personal item (excluded)
+    rules:
+      cash_and_bank_deposits:
+        title: Cash and bank deposits — 100%
+        detail: Money in the bank is zakatable in full. Paper money takes the ruling of gold and silver money.
+      investment_held_for_trading:
+        title: Investments held to sell — market value
+        detail: Shares bought to sell are trade goods, so their full market value counts. If you hold them long term, change the account to "held long term" and enter the zakatable share.
+      investment_held_long_term:
+        title: Long-term shares — zakatable share only
+        detail: For shares held for their income, only your share of the companies' zakatable assets (cash, receivables, stock) counts. The percentage you entered is applied to the invested part; cash in the account counts in full.
+      investment_long_term_needs_percent:
+        title: Long-term shares — percentage needed
+        detail: Enter the share of the companies' zakatable assets (for example from their balance sheets, often 25–30%) so this account can be counted.
+      retirement_account_not_accessible:
+        title: Retirement — not counted while locked
+        detail: Money you cannot withdraw is not fully owned yet, so it is left out. If you can withdraw it, choose "can withdraw" and enter what you would receive after penalty and tax.
+      retirement_account_accessible:
+        title: Retirement — what you could withdraw
+        detail: You can reach this money, so the amount you would receive after early-withdrawal penalty and tax counts (the percentage you entered, or all of it).
+      crypto_as_currency_or_trade:
+        title: Crypto — market value
+        detail: Crypto held as money or to trade counts at its market value. Scholars disagree on crypto itself; this follows the fatwas that treat it as zakatable wealth.
+      personal_use_property_or_vehicle:
+        title: Personal use — not zakatable
+        detail: A home you live in or a car you use is not zakatable. If you hold it to sell, classify it as held to sell.
+      rental_property_itself_not_zakatable:
+        title: Rented property — not zakatable
+        detail: The property itself is not zakatable; the rent you receive is, once it is in your accounts.
+      trade_goods_property_or_vehicle:
+        title: Held to sell — market value
+        detail: Property or a vehicle bought to sell is trade goods, so its full value counts.
+      monetary_metal_savings:
+        title: Gold or silver savings — 100%
+        detail: Gold and silver kept as savings are zakatable in full by consensus.
+      jewelry_zakatable_hanafi:
+        title: Jewelry — counted (Hanafi)
+        detail: Your settings count worn jewelry, as the Hanafi school does.
+      jewelry_exempt_majority:
+        title: Jewelry — exempt (majority)
+        detail: Your settings exempt permissible worn jewelry, as the majority of scholars do.
+      trade_goods:
+        title: Business stock — 100%
+        detail: Goods held for sale are zakatable at their value.
+      personal_item_not_zakatable:
+        title: Personal item — not zakatable
+        detail: Things kept for your own use are not zakatable.
+      manual_override:
+        title: Your percentage
+        detail: You entered the share of this account that counts.
+      pending_classification:
+        title: Needs a classification
+        detail: The app cannot tell how this account counts. Choose its use in Zakat settings; until then it is left out and listed above.
+      liability:
+        title: Debt
+        detail: Debts are handled in the debts section.
+      debt_not_deducted:
+        title: Not deducted (your setting)
+        detail: Your settings do not deduct debts.
+      debt_full_balance:
+        title: Full balance deducted
+        detail: Your settings deduct everything owed.
+      credit_card_due:
+        title: Card balance — due now
+        detail: A credit card balance is payable within the year, so all of it is deducted.
+      debt_annual_due_entered:
+        title: Amount due this year (you entered it)
+        detail: The yearly amount you entered for this debt is deducted, up to what you owe.
+      loan_twelve_payments:
+        title: Next 12 loan payments
+        detail: Twelve monthly payments are deducted, up to what you owe. The payments include interest, so this can be slightly more than the principal due.
+      debt_needs_input:
+        title: Amount due this year needed
+        detail: Enter how much of this debt falls due in the next 12 months in Zakat settings. Until then nothing is deducted.
+    left_out:
+      excluded_by_user: Excluded by you
+      missing_balance: No balance recorded
+      needs_review: Needs a classification
+      missing_exchange_rate: No exchange rate
+      needs_input: Amount due this year needed
+    left_out_detail:
+      excluded_by_user: You excluded this account in Zakat settings (for example because it is not yours alone).
+      missing_balance: There is no balance on or before this date, so the account cannot be counted.
+      needs_review: Choose how this account is used in Zakat settings so it can be counted.
+      missing_exchange_rate: There is no exchange rate for this currency on this date. The app never assumes 1:1, so the account is left out until a rate is available.
+    line:
+      default: default for this account type — check it
+      of_balance: of %{balance}
+      sources: 'Sources:'
+      converted: Converted from %{from} to %{to} at the exchange rate for this date.
+      change: Change how this account counts
+    show:
+      title: Zakat
+      subtitle: Calculated from your own accounts and their daily balances, using the rules you choose.
+      monthly_breakdown: Monthly breakdown
+      settings: Settings
+      as_of: As of %{date}
+      due_label: Your holding year ended on %{date}. Zakat due
+      due_explainer: "%{rate} of %{wealth}, the net zakatable wealth you held on %{date}."
+      paid_on: Paid on
+      mark_paid: Mark as paid
+      paid_label: Zakat for the year that ended on %{date} was paid on %{paid_on}.
+      next_due: Next Zakat date is %{date} (in %{days} days).
+      projection: If your wealth stays as it is, it would be %{amount}.
+      undo_paid: Undo
+      undo_confirm: Remove this payment record?
+      projected_label: Expected Zakat if your year ended today
+      in_progress: Your holding year started on %{started} and ends on %{date} (in %{days} days). This is an estimate until then.
+      insufficient_history: Your records start on %{date}, so the app cannot confirm a full year yet. If your year started earlier, set its start date in settings.
+      broken: Your wealth fell below the requirement on %{date}, so the year restarted.
+      below_nisab: Your net zakatable wealth is below the nisab, so no Zakat is due.
+      missing_metal_price: Enter a %{metal} price per gram so the app can work out the nisab.
+      add_price: Add a price
+      attention_title: Some accounts are not counted yet
+      classify_accounts: Classify accounts
+      stale_price: The nisab uses a price from %{date}, which is older than %{days} days or before your first price. Add a recent price for an exact figure.
+      how_title: How this was calculated
+      step_assets: Zakatable assets
+      step_assets_hint:
+        one: from 1 account
+        other: from %{count} accounts
+      step_debts: Debts deducted
+      step_net: Net zakatable wealth
+      step_nisab: "Nisab %{nisab} = %{grams} g of %{metal} × %{price} (price of %{date})"
+      step_nisab_missing: Nisab unknown — no price yet
+      step_rate: Rate
+      hawl_line: "Holding year: %{method}, counted from %{started}."
+      hawl_manual: You set this date yourself.
+      rules_title: Rules in use
+      change: Change
+      assets_title: Assets
+      defaults_hint: Lines marked "default" use the usual rule for their account type.
+      no_assets: You have no asset accounts yet.
+      debts_title: Debts
+      limits_title: What this does not cover
+      limits:
+        - Zakat al-Fitr, livestock, crops, minerals and business (company) Zakat.
+        - Accounts shared with others count in full for each person who includes them; exclude a shared account or enter your share as its percentage.
+        - The year is a fixed 354 or 365 days, not the exact Hijri calendar.
+        - Metal prices are entered by you; they are not fetched automatically.
+        - Today's classification, exchange rates and debts are used for every past day when checking the holding year.
+        - Money owed to you (receivables) and unlawful wealth are not handled.
+        - This is a planning aid, not a fatwa. Ask a scholar you trust about your own situation.
+    monthly_breakdown:
+      title: Monthly breakdown
+      subtitle: What Zakat would be if your year ended on the last day of each month.
+      back: Back to Zakat
+      month: Month
+      net_wealth: Net zakatable wealth
+      nisab: Nisab
+      estimated_zakat: Estimated Zakat
+      below_nisab: Below nisab
+      anniversary: Zakat date %{date}
+      note_independent: Each month is calculated on its own from that day's balances, debts, exchange rates and price, so editing or importing an older entry updates every month after it.
+      note_not_additive: The months are not added together. Zakat is paid once a year, on your Zakat date (highlighted).
+      note_estimated_price: "* The nisab for this month uses your earliest price, because you had not entered one yet."
+    settings:
+      edit:
+        title: Zakat settings
+        subtitle: Your choices apply only to you. Other members of the household keep their own.
+        back: Back to Zakat
+        prices_title: Gold and silver prices
+        prices_help: Enter the price of one gram of pure (24k) metal in %{currency}. The nisab on any day uses the latest price on or before it.
+        metal: Metal
+        price_date: Date
+        price_per_gram: Price per gram (%{currency})
+        add_price: Save price
+        per_gram: Per gram
+        nisab_at_price: Nisab at this price
+        delete: Delete
+        delete_confirm: Delete this price?
+        no_prices: No prices yet. Without one the nisab, and so your Zakat, cannot be worked out.
+        rules_title: Rules
+        hawl_start_date: Start of your holding year (optional)
+        hawl_start_date_help: Leave empty to let the app find it from your balances. Set it if you already keep a Zakat date; Zakat then falls due on each anniversary.
+        exclude_title: Leave accounts out
+        exclude_help: For example an account that is shared and not yours, or one you pay Zakat on separately.
+        save: Save rules
+        accounts_title: How each account counts
+        accounts_help: Choose how you use each account. Without a choice, the usual rule for the account type is used and marked as a default.
+        now: Now
+        usage: Use
+        usage_default: Default for this account type
+        percent: Zakatable %
+        annual_due: Due in next 12 months (%{currency})
+        save_account: Save
+        read_only: Shared with you as view only. Only people who can edit this account can change how it counts.
+      update:
+        success: Zakat settings saved.
+    account_settings:
+      update:
+        success: Saved how %{account} counts for Zakat.
+    metal_prices:
+      create:
+        success: Price saved.
+      destroy:
+        success: Price deleted.
+    payments:
+      create:
+        success: Zakat marked as paid.
+      destroy:
+        success: Payment record removed.

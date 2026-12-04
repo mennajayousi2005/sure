@@ -1,9 +1,12 @@
 class ZakatController < ApplicationController
   def show
-    @result = Zakat::Calculator.new(user: Current.user).result
+    calculator = Zakat::Calculator.new(user: Current.user)
+    @setting = calculator.setting
+    @result = calculator.result
   end
 
   def monthly_breakdown
-    @points = Zakat::MonthlyBreakdown.new(Zakat::Calculator.new(user: Current.user)).points
+    @breakdown = Zakat::MonthlyBreakdown.new(Zakat::Calculator.new(user: Current.user))
+    @points = @breakdown.points
   end
 end
