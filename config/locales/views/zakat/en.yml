@@ -240,6 +240,13 @@ en:
         add_price: Save price
         per_gram: Per gram
         nisab_at_price: Nisab at this price
+        source: Source
+        sources:
+          manual: Entered by you
+          market: Market data
+        fetch_prices: Fetch a year of prices
+        fetching: Fetching…
+        fetch_help: Downloads daily gold and silver prices for the last 400 days from market data (COMEX futures via Yahoo Finance, converted to grams and your currency). Prices you entered yourself are kept.
         delete: Delete
         delete_confirm: Delete this price?
         no_prices: No prices yet. Without one the nisab, and so your Zakat, cannot be worked out.
@@ -266,6 +273,11 @@ en:
     metal_prices:
       create:
         success: Price saved.
+      import:
+        success:
+          one: Fetched 1 price.
+          other: Fetched %{count} prices.
+        failure: Could not fetch prices from market data right now. You can still enter a price yourself.
       destroy:
         success: Price deleted.
     payments:

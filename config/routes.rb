@@ -767,7 +767,9 @@ Rails.application.routes.draw do
   namespace :zakat do
     resource :settings, only: [ :edit, :update ]
     resources :account_settings, only: :update
-    resources :metal_prices, only: [ :create, :destroy ]
+    resources :metal_prices, only: [ :create, :destroy ] do
+      post :import, on: :collection
+    end
     resources :payments, only: [ :create, :destroy ]
   end
 

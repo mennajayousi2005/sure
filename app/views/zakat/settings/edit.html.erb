@@ -9,10 +9,16 @@
 
   <%# Metal prices: the nisab cannot be known without one %>
   <section id="metal-prices" class="bg-container rounded-xl shadow-border-xs p-6 space-y-4">
-    <div>
-      <h2 class="text-base font-medium text-primary"><%= t(".prices_title") %></h2>
-      <p class="text-sm text-secondary mt-1"><%= t(".prices_help", currency: Current.family.primary_currency_code) %></p>
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h2 class="text-base font-medium text-primary"><%= t(".prices_title") %></h2>
+        <p class="text-sm text-secondary mt-1"><%= t(".prices_help", currency: Current.family.primary_currency_code) %></p>
+      </div>
+      <%= button_to import_zakat_metal_prices_path, method: :post, class: "inline-flex items-center gap-1 text-sm font-medium rounded-lg px-3 py-2 border border-primary text-primary hover:bg-surface-inset", form: { data: { turbo_submits_with: t(".fetching") } } do %>
+        <%= icon "download", size: "sm" %> <%= t(".fetch_prices") %>
+      <% end %>
     </div>
+    <p class="text-xs text-secondary"><%= t(".fetch_help") %></p>
 
     <%= styled_form_with model: ZakatMetalPrice.new, url: zakat_metal_prices_path, class: "grid grid-cols-1 md:grid-cols-4 gap-3 items-end" do |form| %>
       <%= form.select :metal, ZakatMetalPrice::METALS.map { |m| [ t("zakat.metals.#{m}"), m ] }, { label: t(".metal"), selected: @setting.nisab_standard } %>
@@ -30,6 +36,7 @@
             <th class="text-left font-medium py-2"><%= t(".price_date") %></th>
             <th class="text-right font-medium py-2"><%= t(".per_gram") %></th>
             <th class="text-right font-medium py-2"><%= t(".nisab_at_price") %></th>
+            <th class="text-left font-medium py-2 pl-4"><%= t(".source") %></th>
             <th></th>
           </tr>
         </thead>
@@ -40,6 +47,7 @@
               <td class="py-2 text-secondary"><%= l(price.date, format: :long) %></td>
               <td class="py-2 text-right tabular-nums"><%= zakat_money(price.price_per_gram, price.currency) %></td>
               <td class="py-2 text-right tabular-nums text-secondary"><%= zakat_money(price.price_per_gram * Zakat::Nisab::GRAMS.fetch(price.metal), price.currency) %></td>
+              <td class="py-2 pl-4 text-xs text-secondary"><%= t(".sources.#{price.source}") %></td>
               <td class="py-2 text-right">
                 <%= button_to t(".delete"), zakat_metal_price_path(price), method: :delete, class: "text-xs text-secondary hover:text-destructive", form: { data: { turbo_confirm: t(".delete_confirm") } } %>
               </td>

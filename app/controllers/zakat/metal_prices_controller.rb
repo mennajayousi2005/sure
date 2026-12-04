@@ -7,11 +7,24 @@ class Zakat::MetalPricesController < ApplicationController
       metal: price_params[:metal], date: price_params[:date], currency: price_params[:currency].presence || Current.family.primary_currency_code
     )
     price.price_per_gram = price_params[:price_per_gram]
+    price.source = "manual"
 
     if price.save
       redirect_to edit_zakat_settings_path, notice: t(".success")
     else
       redirect_to edit_zakat_settings_path, alert: price.errors.full_messages.to_sentence
+    end
+  end
+
+  # Fetches about a year of daily prices from market data in one go.
+  def import
+    result = Zakat::MetalPriceImporter.new(Current.family).import
+
+    if result.success?
+      redirect_to edit_zakat_settings_path(anchor: "metal-prices"), notice: t(".success", count: result.imported)
+    else
+      Rails.logger.warn("Zakat metal price import failed: #{result.errors.join('; ')}")
+      redirect_to edit_zakat_settings_path(anchor: "metal-prices"), alert: t(".failure")
     end
   end
 
