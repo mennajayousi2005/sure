@@ -8,6 +8,7 @@ class Zakat::Calculator
 
   # How far back daily balances are read to find when the hawl began.
   MAX_HISTORY_YEARS = 10
+  BALANCE_COLUMNS = { end_balance: :end_balance, end_cash_balance: :end_cash_balance }.freeze
 
   attr_reader :user, :as_of
 
@@ -197,10 +198,12 @@ class Zakat::Calculator
 
     # The latest stored balance on or before a date for each account, read in one query.
     def latest_balances_on(date, account_ids, column)
+      amount = Balance.arel_table[BALANCE_COLUMNS.fetch(column)].as("amount")
+
       Balance.joins(:account)
         .where(account_id: account_ids, date: ..date)
         .where("balances.currency = accounts.currency")
-        .select("DISTINCT ON (balances.account_id) balances.account_id, balances.#{column} AS amount")
+        .select(Arel.sql("DISTINCT ON (balances.account_id) balances.account_id"), amount)
         .order("balances.account_id, balances.date DESC")
         .to_h { |balance| [ balance.account_id, balance.amount ] }
     end
