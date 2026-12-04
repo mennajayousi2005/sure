@@ -22,6 +22,20 @@ class Zakat::MonthlyBreakdown
     calculator.currency
   end
 
+  SetAside = Data.define(:monthly, :months, :target_date, :expected)
+
+  # Expected Zakat on the next anniversary spread over the months left until
+  # then, as a savings suggestion. Nil when there is nothing to plan for.
+  def set_aside
+    result = calculator.result
+    target = result.hawl&.next_due_on || result.hawl&.completes_on
+    expected = result.projected_amount
+    return if target.nil? || expected.nil? || !expected.positive? || target <= calculator.as_of
+
+    months = [ ((target - calculator.as_of).to_i / 30.44).ceil, 1 ].max
+    SetAside.new(monthly: (expected / months).round(2), months: months, target_date: target, expected: expected)
+  end
+
   private
     attr_reader :calculator
 

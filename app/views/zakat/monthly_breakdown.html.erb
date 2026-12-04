@@ -8,6 +8,16 @@
     <%= render DS::Link.new(text: t(".back"), href: zakat_path, variant: :outline, icon: "arrow-left") %>
   </header>
 
+  <% if (plan = @breakdown.set_aside) %>
+    <section class="bg-container rounded-xl shadow-border-xs p-5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <p class="text-sm text-secondary"><%= t(".set_aside_label") %></p>
+        <p class="text-2xl font-medium text-primary tabular-nums privacy-sensitive"><%= zakat_money(plan.monthly, currency) %></p>
+      </div>
+      <p class="text-sm text-secondary max-w-md"><%= t(".set_aside_html", expected: zakat_money(plan.expected, currency), date: zakat_date(plan.target_date), months: plan.months) %></p>
+    </section>
+  <% end %>
+
   <% max = @points.map(&:net_wealth).max.to_d %>
   <section class="bg-container rounded-xl shadow-border-xs overflow-x-auto">
     <table class="w-full text-sm min-w-[36rem]">

@@ -76,6 +76,16 @@ class Zakat::RecalculationTest < ActiveSupport::TestCase
     assert_equal result.due_on + 354, paid.hawl.next_due_on
   end
 
+  test "the monthly page suggests what to set aside until the next anniversary" do
+    result = Zakat::Calculator.new(user: @user).result
+    @user.zakat_payments.create!(due_on: result.due_on, paid_on: Date.current, amount: result.amount_due, currency: "USD")
+
+    plan = Zakat::MonthlyBreakdown.new(Zakat::Calculator.new(user: @user)).set_aside
+    assert_equal result.due_on + 354, plan.target_date
+    assert_equal 1_000, plan.expected
+    assert_equal (1_000.to_d / plan.months).round(2), plan.monthly
+  end
+
   test "a price entered today does not restart the year" do
     ZakatMetalPrice.where(family: @family).delete_all
     @family.zakat_metal_prices.create!(metal: "gold", date: Date.current, currency: "USD", price_per_gram: 300)
