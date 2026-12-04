@@ -43,10 +43,14 @@ module ZakatHelper
   end
 
   def zakat_source_links(keys)
-    safe_join(zakat_sources(keys).map { |source|
-      link_to source.ref, source.url, target: "_blank", rel: "noopener", title: source.title,
-              class: "text-xs font-medium text-link hover:underline"
-    }, " · ")
+    links = zakat_sources(keys).map do |source|
+      link_to source.url, target: "_blank", rel: "noopener", class: "text-xs font-medium text-link hover:underline", dir: "ltr",
+              aria: { label: "#{source.ref}: #{source.title}" } do
+        # Trimmed so the comma sits right after the reference.
+        render(DS::Tooltip.new(text: source.title, as: :span, trigger_content: source.ref)).to_s.strip.html_safe
+      end
+    end
+    safe_join(links, ", ")
   end
 
   # A Gregorian date followed by its Hijri date, filled in by the browser.

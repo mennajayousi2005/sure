@@ -1,0 +1,23 @@
+<%# locals: (label:, value:, hint: nil, sources: nil, verdict: nil, emphasis: nil, private_value: true) %>
+<div class="<%= class_names("grid grid-cols-[1fr_auto] gap-x-6 gap-y-0.5 py-3",
+                            "border-t border-primary" => emphasis == :subtotal,
+                            "border-t-2 border-secondary pt-4 mt-1" => emphasis == :total) %>">
+  <dt class="<%= class_names("text-primary", "font-medium" => emphasis, "text-base" => emphasis == :total) %>">
+    <%= label %>
+    <% if verdict %>
+      <span class="ms-2 align-middle"><%= render DS::Pill.new(label: verdict[:label], tone: verdict[:tone], marker: false) %></span>
+    <% end %>
+  </dt>
+  <dd class="<%= class_names("text-end tabular-nums text-primary whitespace-nowrap",
+                             "privacy-sensitive" => private_value,
+                             "font-medium" => emphasis,
+                             "text-2xl" => emphasis == :total) %>" dir="ltr"><%= value %></dd>
+  <% if hint || sources.present? %>
+    <dd class="col-span-2 text-xs text-secondary">
+      <%= hint %>
+      <% if sources.present? %>
+        <span class="ms-1"><%= zakat_source_links(sources) %></span>
+      <% end %>
+    </dd>
+  <% end %>
+</div>

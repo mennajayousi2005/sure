@@ -1,3 +1,4 @@
+<% content_for :title, t(".title") %>
 <% result = @result %>
 <% currency = result.currency %>
 <% status = result.status %>
@@ -27,12 +28,6 @@
       <p class="text-sm text-secondary"><%= t(".due_label_html", date: zakat_date(result.due_on)) %></p>
       <p class="text-4xl font-medium text-primary tabular-nums privacy-sensitive" data-testid="zakat-amount"><%= zakat_money(result.amount_due, currency) %></p>
       <p class="text-sm text-secondary"><%= t(".due_explainer", wealth: zakat_money(result.wealth_due, currency), rate: number_to_percentage(result.rate.percent * 100, precision: 3, strip_insignificant_zeros: true), date: l(result.due_on, format: :long)) %></p>
-      <%= styled_form_with model: ZakatPayment.new, url: zakat_payments_path, class: "flex flex-wrap items-end gap-3 pt-2" do |form| %>
-        <%= form.hidden_field :due_on, value: result.due_on %>
-        <%= form.hidden_field :amount, value: result.amount_due %>
-        <div class="w-44"><%= form.date_field :paid_on, value: Date.current, max: Date.current, label: t(".paid_on") %></div>
-        <%= form.submit t(".mark_paid") %>
-      <% end %>
     <% when :paid %>
       <p class="text-sm text-secondary"><%= t(".paid_label_html", date: zakat_date(result.due_on), paid_on: l(result.payment.paid_on, format: :long)) %></p>
       <p class="text-4xl font-medium text-primary tabular-nums privacy-sensitive" data-testid="zakat-amount"><%= zakat_money(result.payment.amount, result.payment.currency) %></p>
@@ -40,7 +35,7 @@
         <%= t(".next_due_html", date: zakat_date(hawl.next_due_on), days: hawl.days_left(result.as_of)) %>
         <%= t(".projection", amount: zakat_money(result.projected_amount, currency)) if result.projected_amount&.positive? %>
       </p>
-      <%= button_to t(".undo_paid"), zakat_payment_path(result.payment), method: :delete, class: "text-xs text-secondary hover:text-primary underline", form: { data: { turbo_confirm: t(".undo_confirm") } } %>
+      <%= render DS::Button.new(text: t(".undo_paid"), href: zakat_payment_path(result.payment), method: :delete, variant: :ghost, size: :sm, icon: "undo-2", confirm: t(".undo_confirm")) %>
     <% else %>
       <p class="text-sm text-secondary"><%= t(".projected_label") %></p>
       <p class="text-4xl font-medium text-primary tabular-nums privacy-sensitive" data-testid="zakat-amount"><%= zakat_money(result.projected_amount, currency) %></p>
@@ -49,7 +44,7 @@
         <% when :in_progress %>
           <%= t(".in_progress_html", started: zakat_date(hawl.started_on), date: zakat_date(hawl.completes_on), days: hawl.days_left(result.as_of)) %>
         <% when :insufficient_history %>
-          <%= t(".insufficient_history", date: hawl.started_on ? l(hawl.started_on, format: :long) : "—") %>
+          <%= t(".insufficient_history", date: hawl.started_on ? l(hawl.started_on, format: :long) : t(".not_set")) %>
         <% when :broken %>
           <%= t(".broken", date: l(hawl.broken_on, format: :long)) %>
         <% when :below_nisab %>
@@ -59,6 +54,27 @@
           <%= link_to t(".add_price"), edit_zakat_settings_path(anchor: "metal-prices"), class: "text-link font-medium" %>
         <% end %>
       </p>
+    <% end %>
+
+    <% if @timeline.present? %>
+      <div class="border-t border-primary pt-4">
+        <%= render "zakat/hawl_timeline", timeline: @timeline, hawl_method: @setting.hawl_method %>
+      </div>
+    <% end %>
+    <% if hawl&.started_on %>
+      <p class="text-xs text-secondary">
+        <%= t(".hawl_line_html", method: t("zakat.hawl_methods.#{@setting.hawl_method}.title"), started: zakat_date(hawl.started_on)) %>
+        <%= t(".hawl_manual") if @setting.hawl_start_date %>
+      </p>
+    <% end %>
+
+    <% if status == :due %>
+      <%= styled_form_with model: ZakatPayment.new, url: zakat_payments_path, class: "flex flex-wrap items-end gap-3 pt-2" do |form| %>
+        <%= form.hidden_field :due_on, value: result.due_on %>
+        <%= form.hidden_field :amount, value: result.amount_due %>
+        <div class="w-44"><%= form.date_field :paid_on, value: Date.current, max: Date.current, label: t(".paid_on") %></div>
+        <%= form.submit t(".mark_paid") %>
+      <% end %>
     <% end %>
   </section>
 
@@ -87,43 +103,34 @@
     <%= render DS::Alert.new(message: t(".stale_price", date: l(result.nisab.price_date, format: :long), days: Zakat::Nisab::STALE_AFTER_DAYS), variant: :info) %>
   <% end %>
 
-  <%# How it was calculated %>
-  <section class="bg-container rounded-xl shadow-border-xs p-6 space-y-4">
-    <h2 class="text-base font-medium text-primary"><%= t(".how_title") %></h2>
-    <ol class="grid grid-cols-1 @2xl:grid-cols-4 gap-3 text-sm">
-      <li class="bg-surface-inset rounded-lg p-3">
-        <p class="text-xs text-secondary"><%= t(".step_assets") %></p>
-        <p class="text-lg font-medium text-primary tabular-nums privacy-sensitive"><%= zakat_money(result.zakatable_assets, currency) %></p>
-        <p class="text-xs text-secondary"><%= t(".step_assets_hint", count: result.zakatable_lines.size) %></p>
-      </li>
-      <li class="bg-surface-inset rounded-lg p-3">
-        <p class="text-xs text-secondary"><%= t(".step_debts") %></p>
-        <p class="text-lg font-medium text-primary tabular-nums privacy-sensitive">− <%= zakat_money(result.deductions, currency) %></p>
-        <p class="text-xs text-secondary"><%= t("zakat.debt_methods.#{@setting.debt_method}.title") %></p>
-      </li>
-      <li class="bg-surface-inset rounded-lg p-3">
-        <p class="text-xs text-secondary"><%= t(".step_net") %></p>
-        <p class="text-lg font-medium text-primary tabular-nums privacy-sensitive">= <%= zakat_money(result.net_wealth, currency) %></p>
-        <p class="text-xs text-secondary">
-          <% if result.nisab %>
-            <%= t(".step_nisab", nisab: zakat_money(result.nisab.amount, currency), grams: result.nisab.grams, metal: t("zakat.metals.#{result.nisab.metal}"), price: zakat_money(result.nisab.price.price_per_gram, currency), date: l(result.nisab.price_date, format: :short)) %>
-          <% else %>
-            <%= t(".step_nisab_missing") %>
-          <% end %>
-        </p>
-      </li>
-      <li class="bg-surface-inset rounded-lg p-3">
-        <p class="text-xs text-secondary"><%= t(".step_rate") %></p>
-        <p class="text-lg font-medium text-primary tabular-nums">× <%= number_to_percentage(result.rate.percent * 100, precision: 3, strip_insignificant_zeros: true) %></p>
-        <p class="text-xs text-secondary"><%= t("zakat.year_types.#{@setting.year_type}.title") %></p>
-      </li>
-    </ol>
-    <% if hawl&.started_on %>
-      <p class="text-sm text-secondary">
-        <%= t(".hawl_line_html", method: t("zakat.hawl_methods.#{@setting.hawl_method}.title"), started: zakat_date(hawl.started_on)) %>
-        <%= t(".hawl_manual") if @setting.hawl_start_date %>
-      </p>
-    <% end %>
+  <%# How it was calculated, as one sum read top to bottom %>
+  <% basis = result.due_snapshot || result %>
+  <% rate_label = number_to_percentage(result.rate.percent * 100, precision: 3, strip_insignificant_zeros: true) %>
+  <section class="bg-container rounded-xl shadow-border-xs p-6 space-y-4" data-testid="zakat-ledger">
+    <div>
+      <h2 class="text-base font-medium text-primary"><%= t(".how_title") %></h2>
+      <p class="text-sm text-secondary mt-1"><%= t(".how_basis_html", date: zakat_date(basis.as_of)) %></p>
+    </div>
+
+    <dl class="text-sm">
+      <%= render "zakat/ledger_row", label: t(".step_assets"), hint: t(".step_assets_hint", count: basis.zakatable_lines.size),
+                 value: zakat_money(basis.zakatable_assets, currency) %>
+      <%= render "zakat/ledger_row", label: t(".step_debts"), hint: t("zakat.debt_methods.#{@setting.debt_method}.title"),
+                 value: "− #{zakat_money(basis.deductions, currency)}", sources: ZakatHelper::SETTING_SOURCES.dig(:debt_method, @setting.debt_method) %>
+      <%= render "zakat/ledger_row", label: t(".step_net"), value: zakat_money(basis.net_wealth, currency), emphasis: :subtotal %>
+      <% if basis.nisab %>
+        <% above = basis.net_wealth >= basis.nisab.amount %>
+        <%= render "zakat/ledger_row", label: t(".step_nisab_label"),
+                   hint: t(".step_nisab", grams: basis.nisab.grams, metal: t("zakat.metals.#{basis.nisab.metal}"), price: zakat_money(basis.nisab.price.price_per_gram, currency), date: l(basis.nisab.price_date, format: :short)),
+                   value: zakat_money(basis.nisab.amount, currency), sources: ZakatHelper::SETTING_SOURCES.dig(:nisab_standard, @setting.nisab_standard),
+                   verdict: { label: t(above ? ".above_nisab" : ".below_nisab_short"), tone: above ? :success : :neutral } %>
+      <% else %>
+        <%= render "zakat/ledger_row", label: t(".step_nisab_label"), hint: t(".step_nisab_missing"), value: t(".not_set") %>
+      <% end %>
+      <%= render "zakat/ledger_row", label: t(".step_rate"), hint: t("zakat.year_types.#{@setting.year_type}.title"),
+                 value: "× #{rate_label}", sources: ZakatHelper::SETTING_SOURCES.dig(:year_type, @setting.year_type), private_value: false %>
+      <%= render "zakat/ledger_row", label: t(".step_total"), value: zakat_money(basis.projected_amount, currency), emphasis: :total %>
+    </dl>
   </section>
 
   <%# Rules in use %>
@@ -145,7 +152,7 @@
           <dd class="@2xl:col-span-2">
             <p class="text-primary font-medium"><%= t("#{key}.title") %></p>
             <p class="text-secondary"><%= t("#{key}.detail") %></p>
-            <p class="mt-1"><%= zakat_source_links(ZakatHelper::SETTING_SOURCES.dig(name, value)) %></p>
+            <div class="mt-1"><%= zakat_source_links(ZakatHelper::SETTING_SOURCES.dig(name, value)) %></div>
           </dd>
         </div>
       <% end %>
@@ -190,7 +197,7 @@
   <% end %>
 
   <%= render DS::Disclosure.new(title: t(".limits_title"), variant: :card) do %>
-    <ul class="list-disc pl-5 text-sm text-secondary space-y-1 px-4 pb-4">
+    <ul class="list-disc ps-5 text-sm text-secondary space-y-1 px-4 pb-4">
       <% t(".limits").each do |limit| %>
         <li><%= limit %></li>
       <% end %>
