@@ -1,9 +1,11 @@
 class ZakatMetalPrice < ApplicationRecord
   METALS = %w[gold silver].freeze
+  SOURCES = %w[manual market].freeze
 
   belongs_to :family
 
   validates :metal, inclusion: { in: METALS }
+  validates :source, inclusion: { in: SOURCES }
   validates :date, :currency, presence: true
   validates :date, comparison: { less_than_or_equal_to: -> { Date.current } }, allow_nil: true
   validates :price_per_gram, numericality: { greater_than: 0 }

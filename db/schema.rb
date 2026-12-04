@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_010000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_020000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -3189,6 +3189,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_010000) do
     t.string "metal", null: false
     t.date "date", null: false
     t.decimal "price_per_gram", precision: 19, scale: 4, null: false
+    t.string "source", default: "manual", null: false
     t.string "currency", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
@@ -3196,6 +3197,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_010000) do
     t.index ["family_id"], name: "index_zakat_metal_prices_on_family_id"
     t.check_constraint "metal::text = ANY (ARRAY['gold'::character varying, 'silver'::character varying]::text[])", name: "chk_zakat_metal_prices_metal"
     t.check_constraint "price_per_gram > 0::numeric", name: "chk_zakat_metal_prices_price_positive"
+    t.check_constraint "source::text = ANY (ARRAY['manual'::character varying, 'market'::character varying]::text[])", name: "chk_zakat_metal_prices_source"
   end
 
   create_table "zakat_payments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
