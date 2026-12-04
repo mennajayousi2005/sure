@@ -99,3 +99,13 @@ crypto:
   accountable_type: Crypto
   accountable: one
   status: active
+
+other_family_account:
+  family: empty
+  owner: empty
+  name: Other Family Checking
+  balance: 2000
+  currency: USD
+  accountable_type: Depository
+  accountable: three
+  status: active

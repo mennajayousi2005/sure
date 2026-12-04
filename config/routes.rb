@@ -752,6 +752,7 @@ Rails.application.routes.draw do
       delete :unlink
       delete :clear_filter
     end
+  
 
     collection do
       post :sync_all
@@ -760,6 +761,12 @@ Rails.application.routes.draw do
     end
 
     resource :sharing, only: [ :show, :update ], controller: "account_sharings"
+  end
+
+    resource :zakat, only: :show, controller: "zakat"
+  namespace :zakat do
+    resource :settings, only: [ :edit, :update ]
+    resources :account_settings, only: :update
   end
 
   resources :account_statements, only: %i[index show create update destroy] do
