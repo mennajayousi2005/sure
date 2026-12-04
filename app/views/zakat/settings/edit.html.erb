@@ -1,40 +1,40 @@
 <div class="max-w-3xl mx-auto py-8 px-4">
   <div class="flex items-center justify-between mb-6">
-    <h1 class="text-2xl font-semibold text-gray-900">Zakat settings</h1>
-    <%= link_to "Back to Zakat", zakat_path, class: "text-sm font-medium text-blue-600 hover:text-blue-700" %>
+    <h1 class="text-2xl font-semibold text-gray-900 dark:text-gray-100">Zakat settings</h1>
+    <%= link_to "Back to Zakat", zakat_path, class: "text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300" %>
   </div>
 
-  <%= form_with model: @setting, url: zakat_settings_path, method: :patch, class: "space-y-6 rounded-xl border border-gray-200 p-6 mb-8" do |f| %>
+  <%= form_with model: @setting, url: zakat_settings_path, method: :patch, class: "space-y-6 rounded-xl border border-gray-200 dark:border-gray-700 p-6 mb-8" do |f| %>
     <div>
-      <%= f.label :nisab_standard, "Nisab standard", class: "block text-sm font-medium text-gray-700 mb-1" %>
-      <%= f.select :nisab_standard, ZakatSetting.nisab_standards.keys.map { |k| [ k.humanize, k ] }, {}, class: "w-full rounded-md border-gray-300" %>
+      <%= f.label :nisab_standard, "Nisab standard", class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
+      <%= f.select :nisab_standard, ZakatSetting.nisab_standards.keys.map { |k| [ k.humanize, k ] }, {}, class: "w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100" %>
     </div>
 
     <div>
-      <%= f.label :hawl_method, "Hawl method", class: "block text-sm font-medium text-gray-700 mb-1" %>
-      <%= f.select :hawl_method, ZakatSetting.hawl_methods.keys.map { |k| [ k.humanize, k ] }, {}, class: "w-full rounded-md border-gray-300" %>
+      <%= f.label :hawl_method, "Hawl method", class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
+      <%= f.select :hawl_method, ZakatSetting.hawl_methods.keys.map { |k| [ k.humanize, k ] }, {}, class: "w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100" %>
     </div>
 
     <div>
-      <%= f.label :year_type, "Year length", class: "block text-sm font-medium text-gray-700 mb-1" %>
-      <%= f.select :year_type, ZakatSetting.year_types.keys.map { |k| [ k.humanize, k ] }, {}, class: "w-full rounded-md border-gray-300" %>
+      <%= f.label :year_type, "Year length", class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
+      <%= f.select :year_type, ZakatSetting.year_types.keys.map { |k| [ k.humanize, k ] }, {}, class: "w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100" %>
     </div>
 
     <div>
-      <%= f.label :debt_method, "Debt deduction", class: "block text-sm font-medium text-gray-700 mb-1" %>
-      <%= f.select :debt_method, ZakatSetting.debt_methods.keys.map { |k| [ k.humanize, k ] }, {}, class: "w-full rounded-md border-gray-300" %>
+      <%= f.label :debt_method, "Debt deduction", class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
+      <%= f.select :debt_method, ZakatSetting.debt_methods.keys.map { |k| [ k.humanize, k ] }, {}, class: "w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100" %>
     </div>
 
     <div>
-      <%= f.label :hawl_start_date, "Hawl start date (optional override)", class: "block text-sm font-medium text-gray-700 mb-1" %>
-      <%= f.date_field :hawl_start_date, class: "w-full rounded-md border-gray-300" %>
+      <%= f.label :hawl_start_date, "Hawl start date (optional override)", class: "block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" %>
+      <%= f.date_field :hawl_start_date, class: "w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100" %>
     </div>
 
     <div>
-      <p class="block text-sm font-medium text-gray-700 mb-2">Exclude accounts from zakat</p>
+      <p class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Exclude accounts from zakat</p>
       <div class="space-y-2">
         <% Current.user.finance_accounts.each do |account| %>
-          <label class="flex items-center gap-2 text-sm text-gray-700">
+          <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
             <%= check_box_tag "zakat_setting[excluded_account_ids][]", account.id, @setting.excluded?(account), id: nil %>
             <%= account.name %>
           </label>
@@ -45,10 +45,10 @@
     <%= f.submit "Save settings", class: "rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700" %>
   <% end %>
 
-  <div class="rounded-xl border border-gray-200 overflow-hidden">
-    <h2 class="text-sm font-semibold text-gray-900 px-4 py-3 border-b border-gray-200">Account classification</h2>
+  <div class="rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+    <h2 class="text-sm font-semibold text-gray-900 dark:text-gray-100 px-4 py-3 border-b border-gray-200 dark:border-gray-700">Account classification</h2>
     <table class="min-w-full text-sm">
-      <thead class="bg-gray-50 text-gray-500">
+      <thead class="bg-gray-50 dark:bg-gray-800 text-gray-500 dark:text-gray-400">
         <tr>
           <th class="text-left font-medium px-4 py-2">Account</th>
           <th class="text-left font-medium px-4 py-2">Usage</th>
@@ -56,26 +56,26 @@
           <th class="px-4 py-2"></th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-gray-100">
+      <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
         <% Current.user.finance_accounts.writable_by(Current.user).each do |account| %>
           <tr>
-            <td class="px-4 py-2 text-gray-900"><%= account.name %></td>
+            <td class="px-4 py-2 text-gray-900 dark:text-gray-100"><%= account.name %></td>
             <%= form_tag zakat_account_setting_path(account), method: :patch, class: "contents" do %>
               <td class="px-4 py-2">
                 <%= select_tag "zakat_account_setting[usage]",
                       options_for_select(ZakatAccountSetting::USAGES.map { |u| [ u.humanize, u ] }, account.zakat_account_setting&.usage),
-                      include_blank: "Not classified", class: "rounded-md border-gray-300 text-sm" %>
+                      include_blank: "Not classified", class: "rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 text-sm" %>
               </td>
               <td class="px-4 py-2">
                 <% if account.liability? %>
                   <%= number_field_tag "zakat_account_setting[annual_due_amount]", account.zakat_account_setting&.annual_due_amount,
-                        step: "0.01", class: "w-32 rounded-md border-gray-300 text-sm" %>
+                        step: "0.01", class: "w-32 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 text-sm" %>
                 <% else %>
-                  <span class="text-gray-400">—</span>
+                  <span class="text-gray-400 dark:text-gray-500">—</span>
                 <% end %>
               </td>
               <td class="px-4 py-2 text-right">
-                <%= submit_tag "Save", class: "text-sm font-medium text-blue-600 hover:text-blue-700 bg-transparent cursor-pointer" %>
+                <%= submit_tag "Save", class: "text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 bg-transparent cursor-pointer" %>
               </td>
             <% end %>
           </tr>
