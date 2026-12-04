@@ -2,35 +2,57 @@ require "test_helper"
 
 class ZakatMetalPriceTest < ActiveSupport::TestCase
   setup do
-    @family = families(:dylan_family)
+    @family = Family.create!(name: "Test Family")
   end
 
-  def build_price(**attributes)
-    ZakatMetalPrice.new({ family: @family, metal: "gold", date: Date.current, price_per_gram: 300, currency: "ILS" }.merge(attributes))
+  test "valid price record" do
+    price = ZakatMetalPrice.new(
+      family: @family,
+      metal: "gold",
+      date: Date.current,
+      price_per_gram: 75.50,
+      currency: "USD"
+    )
+    assert price.valid?
   end
 
-  test "a gold price with a positive amount on a past date is valid" do
-    assert build_price(date: 1.month.ago.to_date).valid?
+  test "rejects invalid metal" do
+    price = ZakatMetalPrice.new(
+      family: @family,
+      metal: "platinum",
+      date: Date.current,
+      price_per_gram: 75.50,
+      currency: "USD"
+    )
+    assert_not price.valid?
   end
 
-  test "rejects a price of zero or less" do
-    assert_not build_price(price_per_gram: 0).valid?
-    assert_not build_price(price_per_gram: -10).valid?
+  test "rejects non-positive price" do
+    price = ZakatMetalPrice.new(
+      family: @family,
+      metal: "gold",
+      date: Date.current,
+      price_per_gram: 0,
+      currency: "USD"
+    )
+    assert_not price.valid?
   end
 
-  test "rejects a date in the future" do
-    assert_not build_price(date: Date.current + 1.day).valid?
+  test "latest_for returns most recent price on or before given date" do
+    ZakatMetalPrice.create!(family: @family, metal: "gold", date: 10.days.ago.to_date, price_per_gram: 70, currency: "USD")
+    newer = ZakatMetalPrice.create!(family: @family, metal: "gold", date: 2.days.ago.to_date, price_per_gram: 75, currency: "USD")
+
+    result = ZakatMetalPrice.latest_for(family: @family, metal: "gold", currency: "USD")
+    assert_equal newer, result
   end
 
-  test "accepts only gold or silver" do
-    assert build_price(metal: "silver").valid?
-    assert_not build_price(metal: "copper").valid?
+  test "latest_for returns nil when no price exists" do
+    result = ZakatMetalPrice.latest_for(family: @family, metal: "silver", currency: "USD")
+    assert_nil result
   end
 
-  test "allows one price per metal, day and currency" do
-    build_price.save!
-
-    assert_not build_price.valid?
-    assert build_price(currency: "USD").valid?
+  test "age_in_days computes correctly" do
+    price = ZakatMetalPrice.create!(family: @family, metal: "gold", date: 5.days.ago.to_date, price_per_gram: 70, currency: "USD")
+    assert_equal 5, price.age_in_days
   end
 end

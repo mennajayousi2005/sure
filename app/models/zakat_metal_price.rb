@@ -1,5 +1,3 @@
-# The price of one gram of gold or silver on a date, entered by the family.
-# Nisab is measured in metal weight, so these prices turn it into money.
 class ZakatMetalPrice < ApplicationRecord
   METALS = %w[gold silver].freeze
 
@@ -10,4 +8,15 @@ class ZakatMetalPrice < ApplicationRecord
   validates :date, comparison: { less_than_or_equal_to: -> { Date.current } }, allow_nil: true
   validates :price_per_gram, numericality: { greater_than: 0 }
   validates :date, uniqueness: { scope: [ :family_id, :metal, :currency ] }
+
+  def self.latest_for(family:, metal:, currency:, as_of: Date.current)
+    where(family: family, metal: metal, currency: currency)
+      .where("date <= ?", as_of)
+      .order(date: :desc)
+      .first
+  end
+
+  def age_in_days(as_of: Date.current)
+    (as_of - date).to_i
+  end
 end
