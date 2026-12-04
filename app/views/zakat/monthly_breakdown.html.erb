@@ -1,5 +1,5 @@
 <% currency = @breakdown.currency %>
-<div class="max-w-4xl mx-auto space-y-6 pb-10">
+<div class="@container max-w-4xl mx-auto space-y-6 pb-10">
   <header class="flex flex-wrap items-start justify-between gap-4">
     <div>
       <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
@@ -9,8 +9,8 @@
   </header>
 
   <% max = @points.map(&:net_wealth).max.to_d %>
-  <section class="bg-container rounded-xl shadow-border-xs overflow-hidden">
-    <table class="w-full text-sm">
+  <section class="bg-container rounded-xl shadow-border-xs overflow-x-auto">
+    <table class="w-full text-sm min-w-[36rem]">
       <thead class="text-xs text-secondary uppercase bg-surface-inset">
         <tr>
           <th class="text-left font-medium px-4 py-2"><%= t(".month") %></th>

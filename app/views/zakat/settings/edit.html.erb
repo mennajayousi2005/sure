@@ -1,4 +1,4 @@
-<div class="max-w-4xl mx-auto space-y-6 pb-10">
+<div class="@container max-w-4xl mx-auto space-y-6 pb-10">
   <header class="flex flex-wrap items-start justify-between gap-4">
     <div>
       <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
@@ -20,7 +20,7 @@
     </div>
     <p class="text-xs text-secondary"><%= t(".fetch_help") %></p>
 
-    <%= styled_form_with model: ZakatMetalPrice.new, url: zakat_metal_prices_path, class: "grid grid-cols-1 md:grid-cols-4 gap-3 items-end" do |form| %>
+    <%= styled_form_with model: ZakatMetalPrice.new, url: zakat_metal_prices_path, class: "grid grid-cols-1 @2xl:grid-cols-4 gap-3 items-end" do |form| %>
       <%= form.select :metal, ZakatMetalPrice::METALS.map { |m| [ t("zakat.metals.#{m}"), m ] }, { label: t(".metal"), selected: @setting.nisab_standard } %>
       <%= form.date_field :date, value: Date.current, max: Date.current, label: t(".price_date") %>
       <%= form.number_field :price_per_gram, step: "0.0001", min: "0", label: t(".price_per_gram", currency: Current.family.primary_currency_code), required: true %>
@@ -29,7 +29,8 @@
     <% end %>
 
     <% if @metal_prices.any? %>
-      <table class="w-full text-sm">
+      <div class="overflow-x-auto">
+      <table class="w-full text-sm min-w-[32rem]">
         <thead class="text-xs text-secondary uppercase">
           <tr>
             <th class="text-left font-medium py-2"><%= t(".metal") %></th>
@@ -55,6 +56,7 @@
           <% end %>
         </tbody>
       </table>
+      </div>
     <% else %>
       <%= render DS::Alert.new(message: t(".no_prices"), variant: :warning) %>
     <% end %>
@@ -108,7 +110,7 @@
       <legend class="text-sm font-medium text-primary"><%= t(".exclude_title") %></legend>
       <p class="text-xs text-secondary"><%= t(".exclude_help") %></p>
       <input type="hidden" name="zakat_setting[excluded_account_ids][]" value="">
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+      <div class="grid grid-cols-1 @2xl:grid-cols-2 gap-2">
         <% @accounts.each do |account| %>
           <label class="flex items-center gap-2 text-sm text-primary">
             <%= check_box_tag "zakat_setting[excluded_account_ids][]", account.id, @setting.excluded?(account), id: "exclude_#{account.id}" %>

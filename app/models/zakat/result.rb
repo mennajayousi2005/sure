@@ -61,6 +61,10 @@ Zakat::Result = Data.define(
     asset_lines.reject(&:excluded_reason)
   end
 
+  def zakatable_lines
+    counted_lines.select { |line| line.zakatable_amount.to_d.positive? }
+  end
+
   def defaulted_lines
     counted_lines.select { |line| line.treatment&.default_applied }
   end

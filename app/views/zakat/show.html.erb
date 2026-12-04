@@ -3,7 +3,7 @@
 <% status = result.status %>
 <% hawl = result.hawl %>
 
-<div class="max-w-4xl mx-auto space-y-6 pb-10">
+<div class="@container max-w-4xl mx-auto space-y-6 pb-10">
   <header class="flex flex-wrap items-start justify-between gap-4">
     <div>
       <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
@@ -73,6 +73,16 @@
     <% end %>
   <% end %>
 
+  <% if @other_nisab && result.nisab %>
+    <% low, high = [ result.nisab.amount, @other_nisab.amount ].minmax %>
+    <% if result.net_wealth >= low && result.net_wealth < high %>
+      <%= render DS::Alert.new(
+            title: t(".gray_zone_title"),
+            message: t(".gray_zone_#{result.nisab.metal}", other: zakat_money(@other_nisab.amount, currency), amount: zakat_money((result.net_wealth * result.rate.percent).round(2), currency)),
+            variant: :info) %>
+    <% end %>
+  <% end %>
+
   <% if result.estimated_nisab? %>
     <%= render DS::Alert.new(message: t(".stale_price", date: l(result.nisab.price_date, format: :long), days: Zakat::Nisab::STALE_AFTER_DAYS), variant: :info) %>
   <% end %>
@@ -80,11 +90,11 @@
   <%# How it was calculated %>
   <section class="bg-container rounded-xl shadow-border-xs p-6 space-y-4">
     <h2 class="text-base font-medium text-primary"><%= t(".how_title") %></h2>
-    <ol class="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
+    <ol class="grid grid-cols-1 @2xl:grid-cols-4 gap-3 text-sm">
       <li class="bg-surface-inset rounded-lg p-3">
         <p class="text-xs text-secondary"><%= t(".step_assets") %></p>
         <p class="text-lg font-medium text-primary tabular-nums privacy-sensitive"><%= zakat_money(result.zakatable_assets, currency) %></p>
-        <p class="text-xs text-secondary"><%= t(".step_assets_hint", count: result.counted_lines.size) %></p>
+        <p class="text-xs text-secondary"><%= t(".step_assets_hint", count: result.zakatable_lines.size) %></p>
       </li>
       <li class="bg-surface-inset rounded-lg p-3">
         <p class="text-xs text-secondary"><%= t(".step_debts") %></p>
@@ -130,9 +140,9 @@
            [ :debt_method, @setting.debt_method, "zakat.debt_methods.#{@setting.debt_method}" ],
            [ :jewelry_zakatable, @setting.jewelry_zakatable?, "zakat.jewelry.#{@setting.jewelry_zakatable? ? 'zakatable' : 'exempt'}" ]
          ].each do |name, value, key| %>
-        <div class="py-3 grid grid-cols-1 md:grid-cols-3 gap-1">
+        <div class="py-3 grid grid-cols-1 @2xl:grid-cols-3 gap-1">
           <dt class="text-secondary"><%= t("zakat.setting_names.#{name}") %></dt>
-          <dd class="md:col-span-2">
+          <dd class="@2xl:col-span-2">
             <p class="text-primary font-medium"><%= t("#{key}.title") %></p>
             <p class="text-secondary"><%= t("#{key}.detail") %></p>
             <p class="mt-1"><%= zakat_source_links(ZakatHelper::SETTING_SOURCES.dig(name, value)) %></p>

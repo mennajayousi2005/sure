@@ -186,6 +186,9 @@ en:
       add_price: Add a price
       attention_title: Some accounts are not counted yet
       classify_accounts: Classify accounts
+      gray_zone_title: Your wealth is between the two nisabs
+      gray_zone_gold: You are below the gold nisab, but above the silver nisab of %{other}. Scholars who use silver for money would expect about %{amount}. You can switch the nisab in settings.
+      gray_zone_silver: You are above the silver nisab but below the gold nisab of %{other}. Scholars who use gold for money would expect no Zakat yet.
       stale_price: The nisab uses a price from %{date}, which is older than %{days} days or before your first price. Add a recent price for an exact figure.
       how_title: How this was calculated
       step_assets: Zakatable assets
