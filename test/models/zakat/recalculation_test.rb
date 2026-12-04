@@ -66,6 +66,45 @@ class Zakat::RecalculationTest < ActiveSupport::TestCase
     assert_equal :due, Zakat::Calculator.new(user: @user).result.status
   end
 
+  test "editing an earlier entry's amount and date updates the result and the months after it" do
+    entry = @account.entries.create!(
+      name: "Rent deposit", date: Date.current - 60, amount: 5_000, currency: "USD", entryable: Transaction.new
+    )
+    rebuild_balances
+    assert_equal :due, Zakat::Calculator.new(user: @user).result.status
+
+    entry.update!(amount: 30_000, date: Date.current - 200)
+    rebuild_balances
+
+    result = Zakat::Calculator.new(user: @user).result
+    assert_equal 10_000, result.net_wealth
+    assert_equal :below_nisab, result.status
+
+    points = Zakat::MonthlyBreakdown.new(Zakat::Calculator.new(user: @user)).points
+    moved_month = points.find { |p| p.month.end_of_month >= Date.current - 200 }
+    assert_not moved_month.met_nisab
+  end
+
+  test "importing back-dated transactions from a CSV updates the result" do
+    import = @family.imports.create!(
+      type: "TransactionImport", account: @account, date_format: "%Y-%m-%d",
+      date_col_label: "date", amount_col_label: "amount", name_col_label: "name",
+      raw_file_str: "date,name,amount\n#{(Date.current - 150).iso8601},Car purchase,-20000\n#{(Date.current - 90).iso8601},Repairs,-10000\n"
+    )
+    import.generate_rows_from_csv
+    import.reload.publish
+    assert_equal "complete", import.reload.status
+    rebuild_balances
+
+    result = Zakat::Calculator.new(user: @user).result
+    assert_equal 10_000, result.net_wealth
+    assert_equal :below_nisab, result.status
+
+    points = Zakat::MonthlyBreakdown.new(Zakat::Calculator.new(user: @user)).points
+    assert points.find { |p| p.month.end_of_month < Date.current - 150 }.met_nisab
+    assert_not points.last.met_nisab
+  end
+
   test "marking the year as paid moves on to the next anniversary" do
     result = Zakat::Calculator.new(user: @user).result
     @user.zakat_payments.create!(due_on: result.due_on, paid_on: Date.current, amount: result.amount_due, currency: "USD")
