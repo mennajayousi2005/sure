@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -3172,6 +3172,50 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.index ["status"], name: "index_wise_items_on_status"
   end
 
+  create_table "zakat_account_settings", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "account_id", null: false
+    t.string "usage"
+    t.decimal "zakatable_percent", precision: 5, scale: 2
+    t.decimal "annual_due_amount", precision: 19, scale: 4
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_zakat_account_settings_on_account_id", unique: true
+    t.check_constraint "annual_due_amount IS NULL OR annual_due_amount >= 0::numeric", name: "chk_zakat_account_settings_annual_due_non_negative"
+    t.check_constraint "zakatable_percent IS NULL OR zakatable_percent >= 0::numeric AND zakatable_percent <= 100::numeric", name: "chk_zakat_account_settings_percent_range"
+  end
+
+  create_table "zakat_metal_prices", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "family_id", null: false
+    t.string "metal", null: false
+    t.date "date", null: false
+    t.decimal "price_per_gram", precision: 19, scale: 4, null: false
+    t.string "currency", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["family_id", "metal", "date", "currency"], name: "index_zakat_metal_prices_unique_per_day", unique: true
+    t.index ["family_id"], name: "index_zakat_metal_prices_on_family_id"
+    t.check_constraint "metal::text = ANY (ARRAY['gold'::character varying, 'silver'::character varying]::text[])", name: "chk_zakat_metal_prices_metal"
+    t.check_constraint "price_per_gram > 0::numeric", name: "chk_zakat_metal_prices_price_positive"
+  end
+
+  create_table "zakat_settings", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "user_id", null: false
+    t.string "nisab_standard", default: "gold", null: false
+    t.string "hawl_method", default: "hanafi", null: false
+    t.string "year_type", default: "lunar", null: false
+    t.string "debt_method", default: "due_within_year", null: false
+    t.boolean "jewelry_zakatable", default: true, null: false
+    t.date "hawl_start_date"
+    t.uuid "excluded_account_ids", default: [], null: false, array: true
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_zakat_settings_on_user_id", unique: true
+    t.check_constraint "debt_method::text = ANY (ARRAY['due_within_year'::character varying, 'no_deduction'::character varying, 'full_balance'::character varying]::text[])", name: "chk_zakat_settings_debt_method"
+    t.check_constraint "hawl_method::text = ANY (ARRAY['hanafi'::character varying, 'majority'::character varying]::text[])", name: "chk_zakat_settings_hawl_method"
+    t.check_constraint "nisab_standard::text = ANY (ARRAY['gold'::character varying, 'silver'::character varying]::text[])", name: "chk_zakat_settings_nisab_standard"
+    t.check_constraint "year_type::text = ANY (ARRAY['lunar'::character varying, 'solar'::character varying]::text[])", name: "chk_zakat_settings_year_type"
+  end
+
   add_foreign_key "account_providers", "accounts", on_delete: :cascade
   add_foreign_key "account_shares", "accounts"
   add_foreign_key "account_shares", "users"
@@ -3385,4 +3429,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
   add_foreign_key "weekly_cleanup_runs", "users", on_delete: :cascade
   add_foreign_key "wise_accounts", "wise_items", on_delete: :cascade
   add_foreign_key "wise_items", "families"
+  add_foreign_key "zakat_account_settings", "accounts", on_delete: :cascade
+  add_foreign_key "zakat_metal_prices", "families", on_delete: :cascade
+  add_foreign_key "zakat_settings", "users", on_delete: :cascade
 end
