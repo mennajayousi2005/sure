@@ -1122,13 +1122,13 @@ bin/brakeman --no-pager
 
 | Run | Date | Result |
 |---|---|---|
-| Zakat models and controllers (`test/models/zakat`, `test/controllers/zakat`, importer, payments) | 2026-12-05 | `102 runs, 241 assertions, 0 failures, 0 errors, 0 skips` |
-| Full suite, `feature/zakat` | 2026-12-05 | `20377 runs, 122448 assertions, 0 failures, 8 errors, 10 skips` |
+| Zakat models and controllers (`test/models/zakat`, `test/controllers/zakat`, importer, payments) | 2026-12-05 | `106 runs, 261 assertions, 0 failures, 0 errors, 0 skips` |
+| Full suite, `feature/zakat` | 2026-12-05 | `20381 runs, 122468 assertions, 0 failures, 8 errors, 10 skips` |
 | Full suite, `main` (same machine, for comparison) | 2026-12-05 | `20275 runs, 122147 assertions, 2 failures, 8 errors, 10 skips` |
 | Rubocop (Zakat Ruby files), erb_lint (`app/views/zakat`), Biome 1.9.3 (`hijri_date_controller.js`), i18n-tasks missing keys (en) | 2026-12-05 | no offenses |
 | Brakeman | 2026-12-05 | 0 security warnings |
 
-The full suite adds 102 Zakat tests and introduces no new failures. The 8 errors are `release_notes_workflow_test`, which needs Node.js on the machine; they appear on `main` too. `main`'s 2 failures (`provider_import_adapter_test`) did not recur in the latest branch run, and an earlier one-off failure of `sync_test.rb:77` passed on two reruns, so both are timing-dependent.
+The full suite adds 106 Zakat tests and introduces no new failures. The 8 errors are `release_notes_workflow_test`, which needs Node.js on the machine; they appear on `main` too. `main`'s 2 failures (`provider_import_adapter_test`) did not recur in the latest branch run, and an earlier one-off failure of `sync_test.rb:77` passed on two reruns, so both are timing-dependent.
 
 ---
 
@@ -1200,15 +1200,17 @@ The full suite adds 102 Zakat tests and introduces no new failures. The 8 errors
 
 ## 14. Live Demo and Technical Discussion Guide
 
-Prepare: `bin/rails zakat:demo` shortly before the demo (it rebuilds the household with today's dates), then sign in as `majdi@demo.com` / `12345678`. The children's savings accounts are excluded from Majdi's Zakat in Settings, which shows the exclusion feature.
+Prepare: `bin/rails zakat:demo` shortly before the demo (it rebuilds the household with today's dates and resets any settings changed in a rehearsal), close the AI chat panel, then sign in as `majdi@demo.com` / `12345678`. The demo is the app alone, without slides. The children's savings accounts are excluded from Majdi's Zakat in Settings, which shows the exclusion feature.
 
 | Time | Content | Presenter |
 |---|---|---|
-| 0:00–0:30 | Slides: the problem (which money counts, whether a year passed, whose opinion) | Nada |
-| 0:30–1:30 | Slides: what was built; Majdi's numbers (₪157,400 − ₪10,700 = ₪146,700 ≥ nisab → ₪3,667.50); the five settings, 41 sources and the note on mixing schools | Nada |
-| 1:30–3:30 | Live demo as Majdi: *Zakat due* with the Hijri date and the **hawl timeline**; the *How this was calculated* ledger, expand an account for its rule and sources; press **العربية**; the monthly breakdown; Settings: the note on mixing schools, switch the hawl to the majority view and save; classify the pension as withdrawable at 70% and show the amount change, then undo both | Menna |
-| 3:30–4:30 | Slides: architecture (compute on read, reuse of balances, exchange rates and the market data provider, `finance_accounts`/`writable_by`) and tests | Menna |
-| 4:30–5:00 | Limits stated plainly (§11) and next steps | Nada |
+| 0:00–0:30 | Sign in as Majdi; the accounts in the sidebar are where every figure comes from, nothing is typed in for Zakat | Menna |
+| 0:30–1:45 | Zakat page top to bottom: currency note, *Zakat due* with the Hijri date, ₪3,667.50 on the anniversary's wealth, the **hawl timeline**, *How this was calculated* (₪157,400 − ₪10,700 = ₪146,700 ≥ nisab ₪32,555 × 2.5%), *Rules in use*, one account expanded for its rule and sources, the children's excluded savings, the car loan and Visa | Menna |
+| 1:45–2:15 | *Mark as paid*, then *Undo* with its confirmation; the monthly breakdown and the monthly set-aside | Nada |
+| 2:15–3:15 | Settings: *Fetch a year of prices*; the note on mixing schools [S38, S39]; the five rules with their sources; leaving accounts out; *How each account counts* | Nada |
+| 3:15–4:00 | Live change: worn jewelry *exempt* → ₪3,267.50; pension *can withdraw* at 70% → ₪3,967.50 | Menna |
+| 4:00–4:30 | **العربية**: the same pages right to left | Menna |
+| 4:30–5:00 | Sign in as `mays@demo.com`: below nisab, with the notice that the silver nisab would make about ₪225 due; each person has their own Zakat | Nada |
 
 **Likely questions**
 
