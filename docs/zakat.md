@@ -1204,10 +1204,10 @@ Prepare: `bin/rails zakat:demo` shortly before the demo (it rebuilds the househo
 
 | Time | Content | Presenter |
 |---|---|---|
-| 0:00–1:00 | Research: nisab (85 g gold / 595 g silver) and hawl evidence; where scholars differ, the app exposes a setting with sources; corrections made while verifying (weak Samura hadith replaced by consensus; IIFA 28/121 swapped back; 2.577% exact) | Nada |
-| 1:00–2:30 | Zakat page: *Zakat due* for the year that ended on the anniversary (with Hijri date); the **hawl timeline** (12 lunar months at or above nisab); the *How this was calculated* ledger, hover a source code; expand an account for its rule and source. Switch Hanafi → majority or gold → silver and show the change; the gray-zone notice. Press **العربية** for 15 seconds: the same page in Arabic, right to left | Menna |
-| 2:30–3:30 | Recalculation: add an expense dated six months ago → after sync the status, the timeline and the monthly table change from that month on; delete it → back. Settings: *Fetch a year of prices* (market data), classify the pension as withdrawable at 70% | Menna |
-| 3:30–4:30 | Architecture: compute on read (nothing to invalidate), reuse of balances, exchange rates, Yahoo Finance provider and `finance_accounts`/`writable_by`; tests including the end-to-end recalculation test; a view-only member gets 404 when classifying | Menna |
+| 0:00–0:30 | Slides: the problem (which money counts, whether a year passed, whose opinion) | Nada |
+| 0:30–1:30 | Slides: what was built; Majdi's numbers (₪157,400 − ₪10,700 = ₪146,700 ≥ nisab → ₪3,667.50); the five settings, 41 sources and the note on mixing schools | Nada |
+| 1:30–3:30 | Live demo as Majdi: *Zakat due* with the Hijri date and the **hawl timeline**; the *How this was calculated* ledger, expand an account for its rule and sources; press **العربية**; the monthly breakdown; Settings: the note on mixing schools, switch the hawl to the majority view and save; classify the pension as withdrawable at 70% and show the amount change, then undo both | Menna |
+| 3:30–4:30 | Slides: architecture (compute on read, reuse of balances, exchange rates and the market data provider, `finance_accounts`/`writable_by`) and tests | Menna |
 | 4:30–5:00 | Limits stated plainly (§11) and next steps | Nada |
 
 **Likely questions**
