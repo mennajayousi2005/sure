@@ -994,19 +994,24 @@ flowchart TD
 | `Zakat::DebtDeduction`, `Zakat::Nisab`, `Zakat::Rate`, `Zakat::Hawl` | One class per rule family | **Tested** |
 | `Zakat::Result` | Status, amount due, projection, warnings | **Tested** |
 | `Zakat::MonthlyBreakdown` | 12 month-end snapshots, anniversary flag, set-aside plan | **Tested** |
+| `Zakat::HawlTimeline` | The current Zakat year as 12 lunar months, each marked at/below nisab, with today's position | **Tested** |
+| `ZakatLocale` concern, `config/locales/views/zakat/ar.yml` | Arabic, right-to-left Zakat pages chosen per session without changing the rest of the app | **Tested** |
 | `Zakat::MetalPriceImporter` | Daily gold/silver prices from market data | **Tested** (provider stubbed) |
 | `Zakat::Sources` | Source register used by the UI (IDs match §15) | **Implemented** |
 | `ZakatPayment` | Marks an anniversary as paid | **Tested** |
 | Controllers `ZakatController`, `Zakat::SettingsController`, `Zakat::AccountSettingsController`, `Zakat::MetalPricesController`, `Zakat::PaymentsController` | Pages and forms, scoped to `Current.user` / `Current.family` | **Tested** |
 | Views `app/views/zakat/**`, helper `ZakatHelper`, `hijri_date_controller.js`, sidebar entry | UI | **Implemented** (rendered in controller tests and checked in a browser) |
-| `config/locales/views/zakat/en.yml` | Every label, rule explanation and status text | **Implemented** |
+| `config/locales/views/zakat/en.yml`, `ar.yml` | Every label, rule explanation and status text, in English and Arabic | **Implemented** |
 | `lib/tasks/zakat_demo.rake` | `bin/rails zakat:demo` sample household | **Implemented** |
 
 ### 7.3 Key design choices
 
 - **Compute on read, do not store results.** Zakat is derived from balances, prices and settings. Storing results would require invalidating them on every change. Computing at request time means any change, historical edits included, is reflected after Sure's own balance sync, with no extra triggers.
 - **One balance query** for all accounts at a date, and **one series query** for the hawl window, to avoid N+1 queries.
-- **Explainability:** every line in the result carries a `rule_key` (title and one-paragraph reason in `config/locales/views/zakat/en.yml`) and `source_keys` that resolve to the IDs in §15 through `Zakat::Sources`. Each account on the page expands to show the rule, the reason and links to the sources. A *How this was calculated* strip shows assets − debts = net, the nisab as grams × price (with the price date) and the rate; a *Rules in use* card lists every active choice with its sources.
+- **Explainability:** every line in the result carries a `rule_key` (title and one-paragraph reason in `config/locales/views/zakat/en.yml`) and `source_keys` that resolve to the IDs in §15 through `Zakat::Sources`. Each account on the page expands to show the rule, the reason and links to the sources. A *How this was calculated* ledger reads top to bottom (assets, minus debts, net wealth, the nisab as grams × price with the price date and an above/below verdict, × rate, = Zakat) with the sources beside each step, using the figures of the day Zakat fell due; a *Rules in use* card lists every active choice with its sources, and each source code shows its title on hover.
+- **The hawl made visible:** a timeline of the current year's twelve lunar months, coloured by whether net wealth reached nisab at each month's end, with a marker for today and both ends dated in Gregorian and Hijri. The caption explains what a dip means under the chosen hawl method.
+- **Arabic without touching the rest of the app:** Sure has no Arabic locale or right-to-left support. A toggle on each Zakat page stores the choice in the session; `ZakatLocale` switches `I18n` to Arabic only for the Zakat controllers and the page wrapper gets `dir="rtl"`. Views use logical utilities (`ms-*`, `text-start/end`), amounts and source codes stay left to right, and the Hijri date follows the page language. Adding `ar` to Sure's app-wide language list was avoided because the rest of the app is untranslated.
+- **Any currency:** amounts follow the household's main currency (`Family#primary_currency_code`), shown on the page with a link to change it. Accounts and metal prices in other currencies are converted at each day's exchange rate; an account without a rate is listed, never converted 1:1. The demo household uses ILS only because it is set up that way.
 - **Defaults are visible, not silent:** when an account has not been classified, the default for its type is used and marked *default — check it*.
 - **No new background jobs:** balances are already rebuilt by Sure's account sync after any change.
 - **Errors as statuses:** missing price, rate or classification produce explicit statuses rather than exceptions or silent defaults.
@@ -1057,7 +1062,7 @@ Note: `zakat_account_settings` is attached to the **account**, not the user. If 
 | Setting change | Read at calculation time | Immediate |
 | Ownership share | Not modelled | Exclude the account, or enter your share as its percentage |
 
-This is proved end to end, without stubs, in `test/models/zakat/recalculation_test.rb`: it creates real entries, rebuilds balances with Sure's `Balance::Materializer`, adds an expense six months back (the result drops below nisab and only the months after it change), deletes it again (Zakat is due again), and marks a year as paid.
+This is proved end to end, without stubs, in `test/models/zakat/recalculation_test.rb`: it creates real entries, rebuilds balances with Sure's `Balance::Materializer`, then covers all four kinds of change. **Add:** an expense six months back drops the result below nisab and only the months after it change. **Edit:** a past entry whose amount and date change moves the result and the affected months. **Delete:** removing the expense makes Zakat due again. **Import:** back-dated rows from a published CSV `TransactionImport` lower the result. It also marks a year as paid.
 
 Because nothing is cached, there is no stale-result risk beyond the time Sure's own background sync takes to finish. During that window, the page shows the last materialised balances.
 
@@ -1080,6 +1085,9 @@ Framework: Rails Minitest with fixtures (repository convention; fixtures `accoun
 | D10 prices | `test/models/zakat_metal_price_test.rb`, `metal_price_importer_test.rb`, `controllers/zakat/metal_prices_controller_test.rb` | Validations; oz→g and USD→EUR conversion; manual prices kept; provider failure; cross-family 404 |
 | D11 authorization | `controllers/zakat*_test.rb`, `account_settings_controller_test.rb`, `payments_controller_test.rb`, `recalculation_test.rb` | Read-only share cannot reclassify (404); other family 404; excluded IDs filtered; another member sees none of this user's accounts; payments private |
 | D12 monthly | `test/models/zakat/monthly_breakdown_test.rb`, `recalculation_test.rb` | 12 rows; back-dated expense changes later months only; set-aside plan |
+| Add / edit / delete / import | `recalculation_test.rb` | Back-dated add; edit of amount and date; delete; CSV import published |
+| Hawl timeline | `test/models/zakat/hawl_timeline_test.rb` | Year ending on the anniversary; running year with today marker; month below nisab; no gaps; nothing to draw |
+| Arabic and currency | `test/controllers/zakat_controller_test.rb` | Arabic RTL kept across Zakat pages; rest of app unchanged; unknown choice ignored; household currency shown |
 | Existing features | full suite | See 10.3 |
 
 ### 10.2 Commands
@@ -1127,6 +1135,8 @@ The full suite adds 91 Zakat tests and introduces no new failures. The 10 failur
 | Gray zone between gold and silver nisab | **Supported** (notice) |
 | Monthly breakdown and set-aside suggestion | **Supported** as estimates |
 | Hijri dates | **Display only** (browser `Intl`, Umm al-Qura) |
+| Arabic interface for the Zakat pages | **Supported** (toggle per session, right to left); the rest of Sure stays in its own language |
+| Any household currency | **Supported** (amounts in the family's main currency; other currencies converted per day) |
 | Joint ownership shares | **Unsupported** (counted in full for each user who includes the account; exclude it or enter a percentage) |
 | Separate hawl for each new deposit | **Unsupported** (Hanafi aggregation is used) |
 | Unpaid Zakat for anniversaries before the latest one | **Unsupported** (only the latest anniversary is shown) |
@@ -1164,8 +1174,8 @@ The full suite adds 91 Zakat tests and introduces no new failures. The 10 failur
 | Requirement | Decisions | Component | Doc section | Test |
 |---|---|---|---|---|
 | See expected Zakat from records | 1–9 | `Zakat::Calculator`, `ZakatController#show` | §5, §6 | calculator_test, recalculation_test |
-| Explain each amount and rule | all | `rule_key`/`source_keys` + locale texts + `Zakat::Sources`; formula strip; rules-in-use card | §5, §7.3 | classifier_test, controller tests |
-| Update on add/edit/delete/import, incl. earlier months | 2, 12 | compute on read + Sure's balance sync | §9 | recalculation_test (edit, delete, back-dated) |
+| Explain each amount and rule | all | `rule_key`/`source_keys` + locale texts + `Zakat::Sources`; calculation ledger; hawl timeline; rules-in-use card | §5, §7.3 | classifier_test, hawl_timeline_test, controller tests |
+| Update on add/edit/delete/import, incl. earlier months | 2, 12 | compute on read + Sure's balance sync | §9 | recalculation_test (add, edit, delete, CSV import) |
 | Monthly breakdown (nice to have) | 12 | `Zakat::MonthlyBreakdown` | §5 D12 | monthly_breakdown_test, recalculation_test |
 | Keep existing features working | — | No change to existing models' behaviour beyond two associations and one nav item | §7 | full suite (§10.3) |
 | Keep permission rules | 11 | `finance_accounts`, `writable_by`, `Current.family`, `Current.user.zakat_payments` | §5 D11 | controller tests |
@@ -1179,8 +1189,8 @@ Prepare: `bin/rails zakat:demo`, sign in as `amina@zakat.demo` / `Password1!`.
 | Time | Content | Presenter |
 |---|---|---|
 | 0:00–1:00 | Research: nisab (85 g gold / 595 g silver) and hawl evidence; where scholars differ, the app exposes a setting with sources; corrections made while verifying (weak Samura hadith replaced by consensus; IIFA 28/121 swapped back; 2.577% exact) | Nada |
-| 1:00–2:30 | Zakat page: *Zakat due* for the year that ended on the anniversary (with Hijri date); *How this was calculated*; expand an account for its rule and source; *Rules in use*. Switch Hanafi → majority or gold → silver and show the change; the gray-zone notice | Menna |
-| 2:30–3:30 | Recalculation: add an expense dated six months ago → after sync the status and the monthly table change from that month on; delete it → back. Settings: *Fetch a year of prices* (market data), classify the pension as withdrawable at 70% | Menna |
+| 1:00–2:30 | Zakat page: *Zakat due* for the year that ended on the anniversary (with Hijri date); the **hawl timeline** (12 lunar months at or above nisab); the *How this was calculated* ledger, hover a source code; expand an account for its rule and source. Switch Hanafi → majority or gold → silver and show the change; the gray-zone notice. Press **العربية** for 15 seconds: the same page in Arabic, right to left | Menna |
+| 2:30–3:30 | Recalculation: add an expense dated six months ago → after sync the status, the timeline and the monthly table change from that month on; delete it → back. Settings: *Fetch a year of prices* (market data), classify the pension as withdrawable at 70% | Menna |
 | 3:30–4:30 | Architecture: compute on read (nothing to invalidate), reuse of balances, exchange rates, Yahoo Finance provider and `finance_accounts`/`writable_by`; tests including the end-to-end recalculation test; a view-only member gets 404 when classifying | Menna |
 | 4:30–5:00 | Limits stated plainly (§11) and next steps | Nada |
 
@@ -1195,6 +1205,8 @@ Prepare: `bin/rails zakat:demo`, sign in as `amina@zakat.demo` / `Password1!`.
 | What if data is missing? | The app returns an explicit status (`missing_metal_price`, `insufficient_history`) or lists the account under *not counted yet* (`needs_review`, `needs_input`, `missing_exchange_rate`) instead of guessing. |
 | Where do gold prices come from? | Market data through Sure's own Yahoo Finance provider (no key), converted to grams and the family currency per day; or typed in. Manual prices always win. |
 | Why is the amount based on the anniversary and not today? | Zakat is owed on what was held when the year completed; today's figure is shown separately as the projection for next year. |
+| Why shekels? | They are not built in. Zakat uses the household's main currency set in Sure's preferences; the demo household is in ILS. Change it and every amount, nisab and price follows. |
+| Why only the Zakat pages in Arabic? | Sure has no Arabic or right-to-left support. Translating the whole app was out of scope, so the choice applies to the Zakat pages and leaves the rest unchanged. |
 | What about joint accounts? | Disclosed limitation: counted in full for each user who includes them; manual exclusion is available. |
 
 ---
