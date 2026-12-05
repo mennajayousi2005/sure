@@ -1,6 +1,8 @@
 ---
 en:
   zakat:
+    language_toggle: العربية
+    language_toggle_label: عرض صفحات الزكاة بالعربية
     statuses:
       due: Zakat due
       paid: Paid for this year
@@ -157,6 +159,7 @@ en:
       needs_review: Choose how this account is used in Zakat settings so it can be counted.
       missing_exchange_rate: There is no exchange rate for this currency on this date. The app never assumes 1:1, so the account is left out until a rate is available.
     line:
+      separator: ", "
       default: default for this account type, please check it
       of_balance: of %{balance}
       sources: 'Sources:'
@@ -177,6 +180,8 @@ en:
     show:
       title: Zakat
       subtitle: Calculated from your own accounts and their daily balances, using the rules you choose.
+      currency_note: Amounts are in %{currency}, your household's main currency. Accounts and metal prices in other currencies are converted at each day's exchange rate.
+      change_currency: Change currency
       monthly_breakdown: Monthly breakdown
       settings: Settings
       as_of: As of %{date}
