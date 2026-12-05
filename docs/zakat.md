@@ -1106,13 +1106,13 @@ bin/brakeman --no-pager
 
 | Run | Date | Result |
 |---|---|---|
-| Zakat models and controllers (`test/models/zakat`, `test/controllers/zakat`, importer, payments) | 2026-12-05 | `91 runs, 194 assertions, 0 failures, 0 errors, 0 skips` |
-| Full suite, `feature/zakat` | 2026-12-05 | `20366 runs, 122388 assertions, 3 failures, 8 errors, 10 skips` |
+| Zakat models and controllers (`test/models/zakat`, `test/controllers/zakat`, importer, payments) | 2026-12-05 | `102 runs, 241 assertions, 0 failures, 0 errors, 0 skips` |
+| Full suite, `feature/zakat` | 2026-12-05 | `20377 runs, 122448 assertions, 0 failures, 8 errors, 10 skips` |
 | Full suite, `main` (same machine, for comparison) | 2026-12-05 | `20275 runs, 122147 assertions, 2 failures, 8 errors, 10 skips` |
-| Rubocop (Zakat Ruby files), erb_lint (`app/views/zakat`), Biome 1.9.3 (`hijri_date_controller.js`) | 2026-12-05 | no offenses |
+| Rubocop (Zakat Ruby files), erb_lint (`app/views/zakat`), Biome 1.9.3 (`hijri_date_controller.js`), i18n-tasks missing keys (en) | 2026-12-05 | no offenses |
 | Brakeman | 2026-12-05 | 0 security warnings |
 
-The full suite adds 91 Zakat tests and introduces no new failures. The 10 failures and errors that `main` shows on this machine are `release_notes_workflow_test` (8, needs the GitHub CLI and network) and `provider_import_adapter_test` (2). They appear on both branches. The one other failure in the branch run, `sync_test.rb:77`, is timing-dependent and passed on two reruns.
+The full suite adds 102 Zakat tests and introduces no new failures. The 8 errors are `release_notes_workflow_test`, which needs Node.js on the machine; they appear on `main` too. `main`'s 2 failures (`provider_import_adapter_test`) did not recur in the latest branch run, and an earlier one-off failure of `sync_test.rb:77` passed on two reruns, so both are timing-dependent.
 
 ---
 
