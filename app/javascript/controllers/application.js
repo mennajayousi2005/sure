@@ -6,14 +6,14 @@ const application = Application.start();
 application.debug = false;
 window.Stimulus = application;
 
-Turbo.config.forms.confirm = (data) => {
+Turbo.config.forms.confirm = (data, element) => {
   const confirmDialogController =
     application.getControllerForElementAndIdentifier(
       document.getElementById("confirm-dialog"),
       "confirm-dialog",
     );
 
-  return confirmDialogController.handleConfirm(data);
+  return confirmDialogController.handleConfirm(data, element);
 };
 
 export { application };

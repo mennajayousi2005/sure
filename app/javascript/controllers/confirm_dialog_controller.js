@@ -5,10 +5,11 @@ import { Controller } from "@hotwired/stimulus";
 export default class extends Controller {
   static targets = ["title", "subtitle", "confirmButton"];
 
-  handleConfirm(rawData) {
+  handleConfirm(rawData, sourceElement) {
     const data = this.#normalizeRawData(rawData);
 
     this.#prepareDialog(data);
+    this.#matchDirection(sourceElement);
 
     this.element.returnValue = "";
     this.element.showModal();
@@ -44,6 +45,22 @@ export default class extends Controller {
     // family members, however the caller built the confirmation.
     this.subtitleTarget.textContent =
       data.body || "This action cannot be undone.";
+  }
+
+  // The dialog sits at the document root, outside any page that reads right
+  // to left (such as the Arabic Zakat pages), so it takes the direction and
+  // language of the element that asked for confirmation.
+  #matchDirection(sourceElement) {
+    const scope = sourceElement?.closest?.("[dir]");
+
+    for (const attribute of ["dir", "lang"]) {
+      const value = scope?.getAttribute(attribute);
+      if (value) {
+        this.element.setAttribute(attribute, value);
+      } else {
+        this.element.removeAttribute(attribute);
+      }
+    }
   }
 
   // If data is a string, it's the title.  Otherwise, return the parsed object.
