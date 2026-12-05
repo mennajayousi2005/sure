@@ -1071,7 +1071,7 @@ class Provider::YahooFinanceTest < ActiveSupport::TestCase
     attempts = 0
     connection = Faraday.new do |faraday|
       faraday.request :retry, max: 2, interval: 0, retry_statuses: [ 429 ]
-      faraday.use Provider::YahooFinance::BeforeEachAttempt, -> { claims += 1 }
+      faraday.use Provider::YahooFinance::BeforeEachAttempt, ->(_env) { claims += 1 }
       faraday.adapter :test do |stub|
         stub.get("/quote") do
           attempts += 1
@@ -1082,6 +1082,24 @@ class Provider::YahooFinanceTest < ActiveSupport::TestCase
 
     assert_equal 200, connection.get("/quote").status
     assert_equal 2, claims
+  end
+
+  test "the chart client draws a fresh user-agent for each retried attempt" do
+    blocked, allowed = Provider::YahooFinance::USER_AGENTS.first(2)
+    @provider.stubs(:wait_for_request_slot)
+    @provider.stubs(:retry_interval).returns(0)
+    client = @provider.send(:client)
+    @provider.stubs(:random_user_agent).returns(blocked, allowed)
+    seen = []
+    client.builder.adapter :test do |stub|
+      stub.get("/quote") do |env|
+        seen << env.request_headers["User-Agent"]
+        env.request_headers["User-Agent"] == blocked ? [ 429, {}, "" ] : [ 200, {}, "{}" ]
+      end
+    end
+
+    assert_equal 200, client.get("/quote").status
+    assert_equal [ blocked, allowed ], seen
   end
 
   # ================================

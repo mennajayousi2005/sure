@@ -52,8 +52,8 @@ class Provider::YahooFinance < Provider
       @hook = hook
     end
 
-    def on_request(_env)
-      @hook.call
+    def on_request(env)
+      @hook.call(env)
     end
   end
 
@@ -1002,11 +1002,16 @@ class Provider::YahooFinance < Provider
           interval_randomness: 0.5,
           backoff_factor: 2,
           retry_statuses: [ 429, 500, 502, 503, 504 ],
-          exceptions: [ Faraday::ConnectionFailed, Faraday::TimeoutError ]
+          exceptions: [ Faraday::ConnectionFailed, Faraday::TimeoutError, Faraday::TooManyRequestsError ]
         })
 
         # After the retry middleware, so it runs for each attempt.
-        faraday.use BeforeEachAttempt, -> { wait_for_request_slot }
+        # Yahoo can block one user-agent while serving the others, so each
+        # attempt, retries included, draws a fresh one.
+        faraday.use BeforeEachAttempt, ->(env) {
+          env.request_headers["User-Agent"] = random_user_agent
+          wait_for_request_slot
+        }
         faraday.request :json
         faraday.response :raise_error
 
@@ -1194,7 +1199,7 @@ class Provider::YahooFinance < Provider
     # Client for authentication requests (no error raising - fc.yahoo.com returns 404 but sets cookie)
     def auth_client
       @auth_client ||= Faraday.new(ssl: self.class.faraday_ssl_options) do |faraday|
-        faraday.use BeforeEachAttempt, -> { wait_for_request_slot }
+        faraday.use BeforeEachAttempt, ->(_env) { wait_for_request_slot }
         faraday.headers["User-Agent"] = random_user_agent
         faraday.headers["Accept"] = "*/*"
         faraday.headers["Accept-Language"] = "en-US,en;q=0.9"
@@ -1215,7 +1220,7 @@ class Provider::YahooFinance < Provider
           exceptions: [ Faraday::ConnectionFailed, Faraday::TimeoutError ]
         })
 
-        faraday.use BeforeEachAttempt, -> { wait_for_request_slot }
+        faraday.use BeforeEachAttempt, ->(_env) { wait_for_request_slot }
         faraday.request :json
         faraday.response :raise_error
 
