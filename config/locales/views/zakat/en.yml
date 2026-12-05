@@ -34,7 +34,7 @@ en:
         detail: Wealth must reach nisab when the year starts and when it ends. Dipping below it in between does not matter; losing all of it restarts the year. Money received during the year joins the same year.
       majority:
         title: "Majority (Shafi'i, Maliki, Hanbali): nisab every day"
-        detail: Wealth must stay at or above nisab on every day of the year. The first day below nisab restarts the year from the next day it is reached again.
+        detail: Wealth must stay at or above nisab on every day of the year. The first day below nisab restarts the year from the next day it is reached again. Money received during the year is counted on the same date, which pays its Zakat early; Ibn Baz permits this.
     year_types:
       lunar:
         title: Lunar year (354 days) at 2.5%
@@ -48,7 +48,7 @@ en:
         detail: Credit card balances, 12 loan payments, or the yearly amount you enter for a debt are taken off. A contemporary approach (AAOIFI 35) based on settling debts before Zakat.
       full_balance:
         title: Deduct the full balance of every debt
-        detail: Everything you owe is taken off, as in the Hanafi view that debt owed to people prevents Zakat on that amount.
+        detail: Everything you owe is taken off, as in the Hanafi and Hanbali view that debt prevents Zakat on that amount.
       no_deduction:
         title: Do not deduct debts
         detail: The Shafi'i view that debts do not reduce Zakat. Debts are listed but nothing is taken off.

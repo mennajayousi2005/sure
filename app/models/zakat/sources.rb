@@ -32,7 +32,9 @@ module Zakat::Sources
     Source.new(:kasani_depletion, "S32", "al-Kasani, Bada'i al-Sana'i — losing all the wealth ends the Hanafi year", "https://ablibrary.net/book_content/b/1879/16"),
     Source.new(:iifa_2, "S34", "International Islamic Fiqh Academy, Resolution 2 (2/2) — rented property itself is not zakatable", "https://iifa-aifi.org/en/32196.html"),
     Source.new(:dar_alifta_talfiq, "S38", "Egyptian Dar al-Iftaa — following different schools in separate issues is not talfiq; conditions for talfiq", "https://www.dar-alifta.org/ar/fatwaresearch/details/2393"),
-    Source.new(:iifa_70, "S39", "International Islamic Fiqh Academy, Resolution 70 (1/8) — taking concessions only with need, not mere desire", "https://iifa-aifi.org/en/32460.html")
+    Source.new(:iifa_70, "S39", "International Islamic Fiqh Academy, Resolution 70 (1/8) — taking concessions only with need, not mere desire", "https://iifa-aifi.org/en/32460.html"),
+    Source.new(:binbaz_early, "S40", "Ibn Baz, Majmu' Fatawa 14/138 — Zakat on all savings at the first month's anniversary, paid early for the rest", "https://binbaz.org.sa/fatwas/5785"),
+    Source.new(:iifa_21, "S41", "International Islamic Fiqh Academy, Resolution 21 (9/3) — paper money takes the rulings of gold and silver money", "https://iifa-aifi.org/en/32270.html")
   ].index_by(&:key).freeze
 
   def self.for(keys)

@@ -375,6 +375,8 @@ See above. The practical difference is whether a salary received one month befor
 #### Adopted Approach and Justification
 Sure stores balances, not the provenance of each unit of money. With hundreds of transactions a year, identifying which money was spent first would require arbitrary assumptions. Aggregation gives a deterministic, explainable result, and the competing view is disclosed.
 
+**Under the majority setting this is paying early.** The original majority rule gives each new amount its own year, but paying Zakat on all savings at the first anniversary, counting it as early payment (*taʿjīl*) for amounts whose year has not completed, is permitted; Ibn Baz calls it better [S40]. The settings page says so under the majority option.
+
 **Cross-decision note:** if the user selects the **majority** hawl method (Decision 2) while aggregation remains in force, the resulting configuration is a **hybrid**: majority continuity rule plus Hanafi aggregation. It is **not** a full implementation of the majority opinion, and the explanation screen states this.
 
 #### User Configuration and Defaults
@@ -407,7 +409,7 @@ Always aggregates; hybrid configuration under the majority setting.
 Per-inflow hawl tracking.
 
 #### References
-[S01] [S02] [S20]
+[S01] [S02] [S20] [S40]
 
 ---
 
@@ -420,6 +422,9 @@ Default: deduct obligations **due within the next 12 months**: the full credit-c
 **Recognised difference** [S21]:
 - **Shafiʿi:** debt does not prevent Zakat.
 - **Hanafi:** a debt owed to people prevents Zakat to the extent of the debt.
+- **Hanbali:** debt that consumes or reduces the nisab prevents Zakat, in cash and in crops and livestock alike.
+- **Maliki:** debt prevents Zakat on gold, silver and cash unless other assets can cover it; it does not affect crops, livestock or minerals.
+- The *full balance* option follows the Hanafi and Hanbali views; *no deduction* follows the Shafiʿi view. Dar al-Iftaa's own fatwa adopts the Hanafi view [S21].
 - **Contemporary approach:** AAOIFI's net-assets method, written for **institutions**, deducts liabilities payable during the financial year [S15]. Applying it to individuals is **contemporary ijtihad by analogy**, not a classical position.
 
 #### Primary Evidence
@@ -429,7 +434,7 @@ Default: deduct obligations **due within the next 12 months**: the full credit-c
 | Policy | Basis | Khaled example |
 |---|---|---|
 | No deduction | Shafiʿi [S21] | 50,000 × 2.5% = **₪1,250** |
-| Full balance | Hanafi [S21] | 50,000 − 303,000 < 0 → **₪0** |
+| Full balance | Hanafi and Hanbali [S21] | 50,000 − 303,000 < 0 → **₪0** |
 | Due within 12 months (default) | Contemporary analogy to [S15] | 50,000 − 3,000 − 24,000 = 23,000 < 25,500 → **₪0** |
 
 #### Adopted Approach and Justification
@@ -1277,6 +1282,8 @@ Timestamps are access times reported in the supplied draft on 2026-12-04, Asia/H
 | <a id="s37"></a>S37 | Dorar, gemstones — https://dorar.net/feqhia/2146 | Gemstone treatment requires precise passage verification | Access time not recorded; supplementary reference only |
 | <a id="s38"></a>S38 | Egyptian Dar al-Iftaa, research "التلفيق بين المذاهب الفقهية" (2013-01-14) — https://www.dar-alifta.org/ar/fatwaresearch/details/2393 | Definition of talfiq; following different schools in separate issues is not talfiq; conditions for talfiq within one act | Read on 2026-12-05 |
 | <a id="s39"></a>S39 | IIFA Resolution 70 (1/8), Exemption and its Ruling, 8th session, Brunei (1993-06-21/27) — https://iifa-aifi.org/en/32460.html | Taking easier opinions is permitted within limits, not out of mere desire; cases where talfiq is forbidden | English page read on 2026-12-05; the Arabic page link returned 404 |
+| <a id="s40"></a>S40 | Ibn Baz, *Majmuʿ Fatawa* 14/138, "كيفية إخراج الزكاة من الرواتب" — https://binbaz.org.sa/fatwas/5785 (also 14/36 at /fatwas/5710 and 14/143 at /fatwas/5789) | Each saved amount has its own year by default; paying Zakat on all of it at the first anniversary counts as early payment and is permitted, "بل ذلك أفضل" | Read on 2026-12-05 |
+| <a id="s41"></a>S41 | IIFA Resolution 21 (9/3), Shariah Rulings on Paper Money — https://iifa-aifi.org/en/32270.html | Paper money is money in its own right and takes the rulings of gold and silver, including Zakat | Title and resolution confirmed on 2026-12-05 |
 
 ### 15.2 Final design safeguards
 

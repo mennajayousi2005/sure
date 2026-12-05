@@ -83,7 +83,7 @@ class Zakat::Classifier
     def default_treatment_for(account)
       case account&.accountable_type
       when "Depository"
-        treatment(1, :cash_and_bank_deposits, source_keys: %i[abudawud_1573 qaradawi_paper_money])
+        treatment(1, :cash_and_bank_deposits, source_keys: %i[abudawud_1573 iifa_21 qaradawi_paper_money])
       when "Investment"
         if retirement_account?(account)
           treatment(0, :retirement_account_not_accessible, source_keys: %i[amja_401k zfa_retirement], default_applied: true)
