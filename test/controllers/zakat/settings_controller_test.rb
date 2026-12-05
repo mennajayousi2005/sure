@@ -7,6 +7,15 @@ class Zakat::SettingsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "the rules explain that each rule may follow a different school, with sources" do
+    sign_in users(:family_admin)
+    get edit_zakat_settings_path
+
+    assert_select "[data-testid=zakat-mixing-note]", text: /different school/
+    assert_select "a[href='https://www.dar-alifta.org/ar/fatwaresearch/details/2393']"
+    assert_select "a[href='https://iifa-aifi.org/en/32460.html']"
+  end
+
   test "the accounts section names account types in Arabic" do
     sign_in users(:family_admin)
     get edit_zakat_settings_path(zakat_locale: "ar")

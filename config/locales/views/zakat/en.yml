@@ -285,6 +285,7 @@ en:
         delete_confirm_button: Delete price
         no_prices: No prices yet. Without one the nisab, and so your Zakat, cannot be worked out.
         rules_title: Rules
+        mixing_note: "Each rule is a separate issue, so you may follow a different school for each one. Choose each rule by conviction or by following a scholar you trust, not because it lowers the amount."
         hawl_start_date: Start of your holding year (optional)
         hawl_start_date_help: Leave empty to let the app find it from your balances. Set it if you already keep a Zakat date; Zakat then falls due on each anniversary.
         exclude_title: Leave accounts out

@@ -20,6 +20,7 @@ Components marked **Tested** are exercised by the test run recorded in [Section 
 3. [Islamic and Financial Terminology](#3-islamic-and-financial-terminology)
 4. [Decision Summary Matrix](#4-decision-summary-matrix)
 5. [Detailed Research and Design Decisions](#5-detailed-research-and-design-decisions)
+   - [Choosing rules from different schools](#choosing-rules-from-different-schools)
    - [Decision 1 — Nisab Standard](#decision-1--nisab-standard)
    - [Decision 2 — Hawl Calculation](#decision-2--hawl-calculation)
    - [Decision 3 — Lunar vs. Gregorian Year](#decision-3--lunar-vs-gregorian-year)
@@ -133,6 +134,16 @@ Where direct evidence is unavailable, the adopted behavior is a product assumpti
 ## 5. Detailed Research and Design Decisions
 
 Worked examples use **illustrative** prices and balances in ILS (₪). Unless stated otherwise: gold = ₪300/g, so the gold nisab = 85 × 300 = **₪25,500**.
+
+### Choosing rules from different schools
+
+Each setting (nisab, hawl, year, debts, jewelry) is a separate issue with its own recognised positions, so a user may follow one school for the hawl and another for jewelry. This was checked because mixing schools (*talfiq*) is restricted.
+
+- **Separate issues are not talfiq.** Egyptian Dar al-Iftaa defines talfiq as combining schools *within the parts of one ruling* in a form no school holds, and states that following more than one school in independent issues is not talfiq, since a layperson is not bound to one school in every issue [S38].
+- **Within one act of worship** most later jurists forbade talfiq; Dar al-Iftaa adopts the view that permits it under conditions: a real need, not whim or escaping obligations; no conflict with consensus, a definitive text or the aims of the Shariah; and the follower believes the chosen view is stronger [S38].
+- **Picking the easiest option everywhere is not allowed.** The International Islamic Fiqh Academy permits taking the easier opinions only within limits and not "solely on the basis of a person's desire"; talfiq is forbidden when it serves mere desire, overturns a judicial ruling, opposes consensus or produces a combination no mujtahid approves [S39].
+
+**In the app.** The settings page states this above the rules, with both sources: choose each rule by conviction or by following a scholar you trust, not because it lowers the amount. The app does not block any combination, because every option is a recognised position and the choice belongs to the user. This is a summary of published sources, not a fatwa.
 
 ---
 
@@ -1207,6 +1218,7 @@ Prepare: `bin/rails zakat:demo` shortly before the demo (it rebuilds the househo
 | Why is the amount based on the anniversary and not today? | Zakat is owed on what was held when the year completed; today's figure is shown separately as the projection for next year. |
 | Why shekels? | They are not built in. Zakat uses the household's main currency set in Sure's preferences; the demo household is in ILS. Change it and every amount, nisab and price follows. |
 | Why only the Zakat pages in Arabic? | Sure has no Arabic or right-to-left support. Translating the whole app was out of scope, so the choice applies to the Zakat pages and leaves the rest unchanged. |
+| Can a user mix schools, for example Hanafi hawl with the majority view on jewelry? | Yes: each setting is a separate issue, and following different schools in separate issues is not prohibited talfiq [S38]. Choosing the easiest option in every setting only to lower the amount is not allowed [S39]; the settings page says so (§5, *Choosing rules from different schools*). |
 | What about joint accounts? | Disclosed limitation: counted in full for each user who includes them; manual exclusion is available. |
 
 ---
@@ -1263,6 +1275,8 @@ Timestamps are access times reported in the supplied draft on 2026-12-04, Asia/H
 | <a id="s35"></a>S35 | Indonesian Ulema Council, 2021 decision — https://mui.or.id/baca/berita/keputusan-fatwa-hukum-uang-kripto-atau-cryptocurrency | Disagreement about cryptocurrency classification and permissibility, not a Zakat formula | Access time not recorded; reference identified in review |
 | <a id="s36"></a>S36 | Dorar, prohibited jewelry — https://dorar.net/feqhia/2136 | Distinguish prohibited from permissible jewelry | Access time not recorded; reference identified in review |
 | <a id="s37"></a>S37 | Dorar, gemstones — https://dorar.net/feqhia/2146 | Gemstone treatment requires precise passage verification | Access time not recorded; supplementary reference only |
+| <a id="s38"></a>S38 | Egyptian Dar al-Iftaa, research "التلفيق بين المذاهب الفقهية" (2013-01-14) — https://www.dar-alifta.org/ar/fatwaresearch/details/2393 | Definition of talfiq; following different schools in separate issues is not talfiq; conditions for talfiq within one act | Read on 2026-12-05 |
+| <a id="s39"></a>S39 | IIFA Resolution 70 (1/8), Exemption and its Ruling, 8th session, Brunei (1993-06-21/27) — https://iifa-aifi.org/en/32460.html | Taking easier opinions is permitted within limits, not out of mere desire; cases where talfiq is forbidden | English page read on 2026-12-05; the Arabic page link returned 404 |
 
 ### 15.2 Final design safeguards
 

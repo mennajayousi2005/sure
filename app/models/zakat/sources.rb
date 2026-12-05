@@ -30,7 +30,9 @@ module Zakat::Sources
     Source.new(:nzf_bitcoin, "S28", "National Zakat Foundation — Zakat on Bitcoin", "https://nzf.org.uk/news/is-there-a-zakat-levy-on-ones-bitcoin-holdings/"),
     Source.new(:jordan_3279, "S29", "General Iftaa' Department of Jordan, Fatwa 3279 — Zakat on shares depends on their kind", "https://aliftaa.jo/research-fatwas/3279"),
     Source.new(:kasani_depletion, "S32", "al-Kasani, Bada'i al-Sana'i — losing all the wealth ends the Hanafi year", "https://ablibrary.net/book_content/b/1879/16"),
-    Source.new(:iifa_2, "S34", "International Islamic Fiqh Academy, Resolution 2 (2/2) — rented property itself is not zakatable", "https://iifa-aifi.org/en/32196.html")
+    Source.new(:iifa_2, "S34", "International Islamic Fiqh Academy, Resolution 2 (2/2) — rented property itself is not zakatable", "https://iifa-aifi.org/en/32196.html"),
+    Source.new(:dar_alifta_talfiq, "S38", "Egyptian Dar al-Iftaa — following different schools in separate issues is not talfiq; conditions for talfiq", "https://www.dar-alifta.org/ar/fatwaresearch/details/2393"),
+    Source.new(:iifa_70, "S39", "International Islamic Fiqh Academy, Resolution 70 (1/8) — taking concessions only with need, not mere desire", "https://iifa-aifi.org/en/32460.html")
   ].index_by(&:key).freeze
 
   def self.for(keys)

@@ -68,6 +68,10 @@
   <%# Rules %>
   <%= styled_form_with model: @setting, url: zakat_settings_path, method: :patch, class: "bg-container rounded-xl shadow-border-xs p-6 space-y-5" do |form| %>
     <h2 class="text-base font-medium text-primary"><%= t(".rules_title") %></h2>
+    <%= render DS::Alert.new(variant: :info) do %>
+      <p data-testid="zakat-mixing-note"><%= t(".mixing_note") %></p>
+      <div><%= zakat_source_links(%i[dar_alifta_talfiq iifa_70]) %></div>
+    <% end %>
     <% if @setting.errors.any? %>
       <%= render DS::Alert.new(message: @setting.errors.full_messages.to_sentence, variant: :error) %>
     <% end %>
