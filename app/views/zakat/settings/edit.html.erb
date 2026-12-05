@@ -53,7 +53,7 @@
               <td class="py-2 text-end tabular-nums text-secondary"><%= zakat_money(price.price_per_gram * Zakat::Nisab::GRAMS.fetch(price.metal), price.currency) %></td>
               <td class="py-2 ps-4 text-xs text-secondary"><%= t(".sources.#{price.source}") %></td>
               <td class="py-2 text-end">
-                <%= render DS::Button.new(text: t(".delete"), href: zakat_metal_price_path(price), method: :delete, variant: :ghost, size: :sm, confirm: t(".delete_confirm")) %>
+                <%= render DS::Button.new(text: t(".delete"), href: zakat_metal_price_path(price), method: :delete, variant: :ghost, size: :sm, confirm: CustomConfirm.new(title: t(".delete_confirm"), body: t(".delete_confirm_body"), btn_text: t(".delete_confirm_button"), destructive: true)) %>
               </td>
             </tr>
           <% end %>

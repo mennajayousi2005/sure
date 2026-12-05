@@ -40,7 +40,7 @@
         <%= t(".next_due_html", date: zakat_date(hawl.next_due_on), days: hawl.days_left(result.as_of)) %>
         <%= t(".projection", amount: zakat_money(result.projected_amount, currency)) if result.projected_amount&.positive? %>
       </p>
-      <%= render DS::Button.new(text: t(".undo_paid"), href: zakat_payment_path(result.payment), method: :delete, variant: :ghost, size: :sm, icon: "undo-2", confirm: t(".undo_confirm")) %>
+      <%= render DS::Button.new(text: t(".undo_paid"), href: zakat_payment_path(result.payment), method: :delete, variant: :ghost, size: :sm, icon: "undo-2", confirm: CustomConfirm.new(title: t(".undo_confirm"), body: t(".undo_confirm_body"), btn_text: t(".undo_confirm_button"), destructive: true)) %>
     <% else %>
       <p class="text-sm text-secondary"><%= t(".projected_label") %></p>
       <p class="text-4xl font-medium text-primary tabular-nums privacy-sensitive" data-testid="zakat-amount"><%= zakat_money(result.projected_amount, currency) %></p>

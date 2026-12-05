@@ -194,6 +194,8 @@ en:
       projection: If your wealth stays as it is, it would be %{amount}.
       undo_paid: Undo
       undo_confirm: Remove this payment record?
+      undo_confirm_body: The year goes back to unpaid and its Zakat is worked out again.
+      undo_confirm_button: Remove record
       projected_label: Expected Zakat if your year ended today
       in_progress_html: Your holding year started on %{started} and ends on %{date} (in %{days} days). This is an estimate until then.
       insufficient_history: Your records start on %{date}, so the app cannot confirm a full year yet. If your year started earlier, set its start date in settings.
@@ -279,6 +281,8 @@ en:
         fetch_help: Downloads daily gold and silver prices for the last 400 days from market data (COMEX futures via Yahoo Finance, converted to grams and your currency). Prices you entered yourself are kept.
         delete: Delete
         delete_confirm: Delete this price?
+        delete_confirm_body: Days that used it fall back to the nearest earlier price for the nisab.
+        delete_confirm_button: Delete price
         no_prices: No prices yet. Without one the nisab, and so your Zakat, cannot be worked out.
         rules_title: Rules
         hawl_start_date: Start of your holding year (optional)
