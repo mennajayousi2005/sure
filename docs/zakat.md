@@ -9,7 +9,7 @@
 Every technical component in this document carries one of these statuses: **Existing** (verified in the repository), **Implemented** (verified in the current branch), **Tested** (verified by an executed test run), **Proposed** (not yet implemented), **Unsupported** (outside scope), **Pending verification**.
 Components marked **Tested** are exercised by the test run recorded in [Section 10.3](#103-verified-results).
 
-> **Quick start.** Open **Zakat** in the sidebar. Click **Settings → Fetch a year of prices** (or type a gold price per gram), check how each account is classified, then return to the Zakat page. To try it with sample data: `bin/rails zakat:demo`, then sign in as `amina@zakat.demo` / `Password1!`.
+> **Quick start.** Open **Zakat** in the sidebar. Click **Settings → Fetch a year of prices** (or type a gold price per gram), check how each account is classified, then return to the Zakat page. To try it with sample data: `bin/rails zakat:demo`, then sign in as `majdi@zakat.demo` / `Password1!` (Majdi Jayousi's household, with Arabic account names; `mais@zakat.demo` is a second member).
 
 ---
 
@@ -1184,7 +1184,7 @@ The full suite adds 102 Zakat tests and introduces no new failures. The 8 errors
 
 ## 14. Live Demo and Technical Discussion Guide
 
-Prepare: `bin/rails zakat:demo`, sign in as `amina@zakat.demo` / `Password1!`.
+Prepare: `bin/rails zakat:demo` shortly before the demo (it rebuilds the household with today's dates), then sign in as `majdi@zakat.demo` / `Password1!`. The children's savings accounts are excluded from Majdi's Zakat in Settings, which shows the exclusion feature.
 
 | Time | Content | Presenter |
 |---|---|---|
