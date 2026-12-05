@@ -1,0 +1,8 @@
+---
+# Arabic is used only on the Zakat pages (see ZakatLocale), so only their
+# breadcrumbs are translated.
+ar:
+  breadcrumbs:
+    home: الرئيسية
+    settings: الإعدادات
+    zakat: الزكاة

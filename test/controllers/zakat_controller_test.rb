@@ -19,6 +19,7 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     get zakat_path(zakat_locale: "ar")
     assert_response :success
     assert_select "div[dir=rtl][lang=ar] h1", text: "الزكاة"
+    assert_includes response.body, "الرئيسية"
 
     get edit_zakat_settings_path
     assert_select "div[dir=rtl] h1", text: "إعدادات الزكاة"
