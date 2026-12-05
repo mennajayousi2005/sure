@@ -1,0 +1,15 @@
+---
+# Arabic is used only on the Zakat pages (see ZakatLocale), which name each
+# account's type.
+ar:
+  accounts:
+    types:
+      depository: نقد
+      investment: استثمار
+      crypto: عملات رقمية
+      property: عقار
+      vehicle: مركبة
+      other_asset: أصل آخر
+      credit_card: بطاقة ائتمانية
+      loan: قرض
+      other_liability: التزام آخر

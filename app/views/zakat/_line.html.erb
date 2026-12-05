@@ -10,8 +10,7 @@
         <% if line.excluded_reason && line.excluded_reason != :needs_input %>
           <%= t("zakat.left_out.#{line.excluded_reason}") %>
         <% else %>
-          <%= zakat_rule_title(rule_key) %>
-          <% if share && share != 1 %><%= t("zakat.line.separator") %><%= zakat_percent(share) %><% end %>
+          <%= zakat_rule_title(rule_key) %><% if share && share != 1 %><%= t("zakat.line.separator") %><%= zakat_percent(share) %><% end %>
         <% end %>
         <% if default_applied %>
           <span class="text-warning">(<%= t("zakat.line.default") %>)</span>

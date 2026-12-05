@@ -141,14 +141,15 @@
             <div>
               <p class="text-sm font-medium text-primary"><%= account.name %></p>
               <p class="text-xs text-secondary">
-                <%= account.accountable.class.respond_to?(:display_name) ? account.accountable.class.display_name : account.accountable_type %>,
-                <%= t(".now_html", rule: zakat_rule_title(current.rule_key)) %>
+                <%= account.accountable.singular_display_name %><%= t("zakat.line.separator") %><%= t(".now_html", rule: zakat_rule_title(current.rule_key)) %>
                 <% if current.default_applied %> (<%= t("zakat.line.default") %>)<% end %>
               </p>
             </div>
           </div>
           <% if @writable_ids.include?(account.id) %>
-            <%= form_with url: zakat_account_setting_path(account), method: :patch, scope: :zakat_account_setting, class: "flex flex-wrap items-end gap-3" do |f| %>
+            <%= form_with url: zakat_account_setting_path(account), method: :patch, scope: :zakat_account_setting, class: "flex flex-wrap items-end gap-3",
+                          data: { turbo: false } do |f| %>
+              <%# A full page load, so the redirect lands back on #accounts (Turbo drops the anchor). %>
               <% unless account.liability? %>
                 <label class="text-xs text-secondary space-y-1">
                   <span class="block"><%= t(".usage") %></span>
