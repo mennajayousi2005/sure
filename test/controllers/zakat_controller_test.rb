@@ -51,4 +51,11 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     get zakat_path
     assert_select "[data-testid=zakat-currency]", text: /EUR/
   end
+
+  test "the language toggle is never prefetched, so hovering it does not switch the language" do
+    sign_in users(:family_admin)
+    get zakat_path(zakat_locale: "ar")
+
+    assert_select "a[href*='zakat_locale=en'][data-turbo-prefetch=false]"
+  end
 end

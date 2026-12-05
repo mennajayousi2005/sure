@@ -64,8 +64,10 @@ module ZakatHelper
   # Switches the Zakat pages between English and Arabic (see ZakatLocale).
   def zakat_language_toggle
     target = zakat_arabic? ? "en" : "ar"
+    # No prefetch: Turbo would request the link on hover, and that request
+    # alone switches the language.
     render DS::Link.new(text: t("zakat.language_toggle"), href: url_for(zakat_locale: target), variant: :outline, icon: "languages",
-                        title: t("zakat.language_toggle_label"), lang: target)
+                        title: t("zakat.language_toggle_label"), lang: target, data: { turbo_prefetch: false })
   end
 
   # dir and lang for a Zakat page's outer element, so Arabic reads right to left
