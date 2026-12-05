@@ -7,6 +7,31 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "when Zakat is due, the account list shows the same date's balances as the ledger" do
+    family = Family.create!(name: "Ledger family", currency: "USD")
+    user = family.users.create!(email: "ledger-#{SecureRandom.hex(4)}@example.com", password: user_password_test,
+                                first_name: "L", last_name: "D", role: :admin, onboarded_at: Time.current)
+    account = family.accounts.create!(name: "Savings", balance: 40_000, currency: "USD", owner: user,
+                                      accountable: Depository.new, status: "active")
+    start = Date.current - 730
+    account.entries.create!(name: "Opening balance", date: start, amount: 40_000, currency: "USD", entryable: Valuation.new(kind: "opening_anchor"))
+    family.zakat_metal_prices.create!(metal: "gold", date: start, currency: "USD", price_per_gram: 300)
+    # Spent after the anniversary: today's balance is 30,000, the anniversary's 40,000.
+    account.entries.create!(name: "Expense", date: Date.current - 1, amount: 10_000, currency: "USD", entryable: Transaction.new)
+    Balance::Materializer.new(account.reload, strategy: :forward).materialize_balances
+    assert_equal :due, Zakat::Calculator.new(user: user).result.status
+
+    with_self_hosting do
+      sign_in user
+      get zakat_path
+    end
+
+    assert_response :success
+    assert_select "[data-testid=zakat-ledger]", text: /\$40,000\.00/
+    assert_select "[data-testid=zakat-assets] [data-testid=zakat-line]", text: /\$40,000\.00/
+    assert_select "[data-testid=zakat-assets]", text: /\$30,000\.00/, count: 0
+  end
+
   test "shows the monthly breakdown for the current user" do
     sign_in @user = users(:family_admin)
     get zakat_monthly_breakdown_path

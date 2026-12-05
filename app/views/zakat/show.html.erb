@@ -164,19 +164,22 @@
     </dl>
   </section>
 
-  <%# Assets %>
-  <section class="bg-container rounded-xl shadow-border-xs overflow-hidden">
-    <div class="px-6 pt-5 pb-3 flex items-center justify-between">
-      <h2 class="text-base font-medium text-primary"><%= t(".assets_title") %></h2>
-      <% if result.defaulted_lines.any? %>
+  <%# Assets and debts use the same date as the ledger above, so the lines add up to it %>
+  <section class="bg-container rounded-xl shadow-border-xs overflow-hidden" data-testid="zakat-assets">
+    <div class="px-6 pt-5 pb-3 flex items-center justify-between gap-2">
+      <div>
+        <h2 class="text-base font-medium text-primary"><%= t(".assets_title") %></h2>
+        <p class="text-xs text-secondary mt-1"><%= t(".how_basis_html", date: zakat_date(basis.as_of)) %></p>
+      </div>
+      <% if basis.defaulted_lines.any? %>
         <span class="text-xs text-secondary"><%= t(".defaults_hint") %></span>
       <% end %>
     </div>
-    <% if result.asset_lines.empty? %>
+    <% if basis.asset_lines.empty? %>
       <p class="px-6 pb-6 text-sm text-secondary"><%= t(".no_assets") %></p>
     <% else %>
       <div class="divide-y divide-primary">
-        <% result.asset_lines.each do |line| %>
+        <% basis.asset_lines.each do |line| %>
           <%= render "zakat/line", line: line, currency: currency, amount: line.zakatable_amount, rule_key: line.treatment&.rule_key,
                      source_keys: line.treatment&.source_keys, share: (line.treatment.ratio if line.treatment && !line.excluded_reason),
                      default_applied: line.treatment&.default_applied %>
@@ -186,13 +189,13 @@
   </section>
 
   <%# Debts %>
-  <% if result.debt_lines.any? %>
+  <% if basis.debt_lines.any? %>
     <section class="bg-container rounded-xl shadow-border-xs overflow-hidden">
       <div class="px-6 pt-5 pb-3">
         <h2 class="text-base font-medium text-primary"><%= t(".debts_title") %></h2>
       </div>
       <div class="divide-y divide-primary">
-        <% result.debt_lines.each do |line| %>
+        <% basis.debt_lines.each do |line| %>
           <%= render "zakat/line", line: line, currency: currency, amount: line.deducted_amount, rule_key: line.deduction&.rule_key,
                      source_keys: (ZakatHelper::SETTING_SOURCES.dig(:debt_method, @setting.debt_method) if line.deduction),
                      share: nil, default_applied: false, debt: true %>
