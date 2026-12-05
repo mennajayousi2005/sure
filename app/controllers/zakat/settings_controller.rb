@@ -1,4 +1,6 @@
 class Zakat::SettingsController < ApplicationController
+  include ZakatLocale
+
   def edit
     @setting = ZakatSetting.for(Current.user)
     load_page_data

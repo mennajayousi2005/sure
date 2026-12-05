@@ -1,5 +1,7 @@
 # Marks the Zakat of one hawl anniversary as paid, for the signed-in user only.
 class Zakat::PaymentsController < ApplicationController
+  include ZakatLocale
+
   def create
     payment = Current.user.zakat_payments.find_or_initialize_by(due_on: payment_params[:due_on])
     payment.assign_attributes(

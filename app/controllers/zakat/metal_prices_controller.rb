@@ -2,6 +2,8 @@
 # They are reference prices shared by the family (a price is not anyone's
 # private data), and the nisab on any date uses the latest price on or before it.
 class Zakat::MetalPricesController < ApplicationController
+  include ZakatLocale
+
   def create
     price = Current.family.zakat_metal_prices.find_or_initialize_by(
       metal: price_params[:metal], date: price_params[:date], currency: price_params[:currency].presence || Current.family.primary_currency_code

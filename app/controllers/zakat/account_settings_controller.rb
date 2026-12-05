@@ -1,4 +1,6 @@
 class Zakat::AccountSettingsController < ApplicationController
+  include ZakatLocale
+
   before_action :set_account
 
   def update

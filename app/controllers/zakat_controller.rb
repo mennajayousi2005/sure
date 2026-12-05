@@ -1,4 +1,6 @@
 class ZakatController < ApplicationController
+  include ZakatLocale
+
   def show
     calculator = Zakat::Calculator.new(user: Current.user)
     @setting = calculator.setting

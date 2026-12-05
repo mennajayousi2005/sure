@@ -44,13 +44,14 @@ module ZakatHelper
 
   def zakat_source_links(keys)
     links = zakat_sources(keys).map do |source|
-      link_to source.url, target: "_blank", rel: "noopener", class: "text-xs font-medium text-link hover:underline", dir: "ltr",
+      link_to source.url, target: "_blank", rel: "noopener", class: "text-xs font-medium text-link hover:underline",
               aria: { label: "#{source.ref}: #{source.title}" } do
         # Trimmed so the comma sits right after the reference.
         render(DS::Tooltip.new(text: source.title, as: :span, trigger_content: source.ref)).to_s.strip.html_safe
       end
     end
-    safe_join(links, ", ")
+    # Source codes are Latin, so the list keeps left-to-right order in Arabic too.
+    tag.span(safe_join(links, ", "), dir: "ltr")
   end
 
   # A Gregorian date followed by its Hijri date, filled in by the browser.
@@ -58,6 +59,23 @@ module ZakatHelper
     return "—" if date.nil?
 
     safe_join([ l(date, format: :long), tag.span(class: "text-secondary", data: { controller: "hijri-date", hijri_date_date_value: date.iso8601 }) ])
+  end
+
+  # Switches the Zakat pages between English and Arabic (see ZakatLocale).
+  def zakat_language_toggle
+    target = zakat_arabic? ? "en" : "ar"
+    render DS::Link.new(text: t("zakat.language_toggle"), href: url_for(zakat_locale: target), variant: :outline, icon: "languages",
+                        title: t("zakat.language_toggle_label"), lang: target)
+  end
+
+  # dir and lang for a Zakat page's outer element, so Arabic reads right to left
+  # while the rest of the app stays as it is.
+  def zakat_page_attributes
+    tag.attributes(dir: (zakat_arabic? ? "rtl" : "ltr"), lang: I18n.locale)
+  end
+
+  def zakat_back_icon
+    zakat_arabic? ? "arrow-right" : "arrow-left"
   end
 
   def zakat_percent(ratio)
