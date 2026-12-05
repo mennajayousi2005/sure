@@ -2,8 +2,8 @@
 #
 #   bin/rails zakat:demo
 #
-# Sign in as majdi@zakat.demo / Password1! (owner of most accounts) or
-# mais@zakat.demo / Password1! (a second member with her own Zakat).
+# Sign in as majdi@demo.com / 12345678 (owner of most accounts) or
+# mays@demo.com / 12345678 (a second member with her own Zakat).
 # Account and transaction names are in Arabic, for showing the Arabic pages.
 namespace :zakat do
   desc "Create a demo household with two years of history for the Zakat page"
@@ -14,9 +14,9 @@ namespace :zakat do
     Family.where(name: [ "Zakat Demo", "عائلة مجدي جيوسي" ]).find_each(&:destroy)
     family = Family.create!(name: "عائلة مجدي جيوسي", currency: "ILS", locale: "en", country: "PS", timezone: "Asia/Hebron")
     family.start_subscription!(Demo::Generator::DEMO_STRIPE_SUBSCRIPTION_ID) unless Rails.application.config.app_mode.self_hosted?
-    majdi = family.users.create!(email: "majdi@zakat.demo", password: "Password1!", first_name: "مجدي", last_name: "جيوسي",
+    majdi = family.users.create!(email: "majdi@demo.com", password: "12345678", first_name: "مجدي", last_name: "جيوسي",
                                  role: :admin, onboarded_at: Time.current)
-    mais = family.users.create!(email: "mais@zakat.demo", password: "Password1!", first_name: "ميس", last_name: "جيوسي",
+    mays = family.users.create!(email: "mays@demo.com", password: "12345678", first_name: "ميس", last_name: "جيوسي",
                                 role: :member, onboarded_at: Time.current)
 
     account = ->(owner, name, accountable, opening, subtype: nil) do
@@ -35,7 +35,7 @@ namespace :zakat do
     account.call(majdi, "السيارة", Vehicle.new, 55_000)
     card = account.call(majdi, "بطاقة فيزا", CreditCard.new, 0)
     loan = account.call(majdi, "قرض السيارة", Loan.new, 30_000)
-    account.call(mais, "حساب ميس الجاري", Depository.new, 9_000)
+    account.call(mays, "حساب ميس الجاري", Depository.new, 9_000)
 
     # The children's savings are their own money, so they are left out of
     # Majdi's Zakat (see the exclusion below).
@@ -77,7 +77,7 @@ namespace :zakat do
     end
 
     result = Zakat::Calculator.new(user: majdi).result
-    puts "Zakat demo ready. majdi@zakat.demo / Password1!  —  status: #{result.status}, net: #{result.net_wealth.round(2)}, due: #{result.amount_due.inspect}"
-    puts "mais@zakat.demo / Password1!  —  status: #{Zakat::Calculator.new(user: mais).result.status}"
+    puts "Zakat demo ready. majdi@demo.com / 12345678  —  status: #{result.status}, net: #{result.net_wealth.round(2)}, due: #{result.amount_due.inspect}"
+    puts "mays@demo.com / 12345678  —  status: #{Zakat::Calculator.new(user: mays).result.status}"
   end
 end
